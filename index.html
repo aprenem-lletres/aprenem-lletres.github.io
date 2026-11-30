@@ -355,7 +355,7 @@ function atura() {
   clearTimeout(timerSeguent);
   if (fontActual) { try { fontActual.onended = null; fontActual.stop(0); } catch (e) {} fontActual = null; }
   try { au.pause(); } catch (e) {}
-  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  callaVeu();
 }
 
 function carregaBuffer(nom, cb) {
@@ -457,19 +457,40 @@ if (window.speechSynthesis) {
   triaVeu();
   try { window.speechSynthesis.onvoiceschanged = triaVeu; } catch (e) {}
 }
+// Veu sintètica. A iPhone/iPad (i Chrome) falla si es fa "speak" just després de "cancel",
+// i també si mai no s'ha parlat dins d'un toc: per això esperem una mica i la desbloquegem al primer toc.
+var fraseActual = null;   // referència perquè el navegador no l'esborri abans d'acabar
+function veuOcupada() { var s = window.speechSynthesis; return !!(s && (s.speaking || s.pending)); }
+function callaVeu() { try { if (veuOcupada()) window.speechSynthesis.cancel(); } catch (e) {} }
 function diNom(text, despres) {
-  var meva = fitxa, fet = false;
+  var meva = fitxa, fet = false, s = window.speechSynthesis;
   function fi() { if (fet) return; fet = true; clearTimeout(t); if (meva === fitxa && despres) despres(); }
-  var t = setTimeout(fi, 2500);
-  if (!window.speechSynthesis || !text) { fi(); return; }
+  var t = setTimeout(fi, 3000);
+  if (!s || !text) { fi(); return; }
+  if (!veuNom) triaVeu();
+  function parla() {
+    if (meva !== fitxa) return;
+    try {
+      var u = new SpeechSynthesisUtterance(text.toLowerCase());
+      if (veuNom) { u.voice = veuNom; u.lang = veuNom.lang; } else { u.lang = "ca-ES"; }
+      u.rate = 0.9; u.pitch = 1.1; u.volume = 1;
+      u.onend = fi; u.onerror = fi;
+      fraseActual = u;
+      s.speak(u);
+      try { if (s.paused) s.resume(); } catch (e) {}
+    } catch (e) { fi(); }
+  }
+  if (veuOcupada()) { callaVeu(); setTimeout(parla, 150); } else setTimeout(parla, 30);
+}
+function desbloquejaVeu() {
   try {
-    var u = new SpeechSynthesisUtterance(text.toLowerCase());
-    if (veuNom) { u.voice = veuNom; u.lang = veuNom.lang; } else { u.lang = "ca-ES"; }
-    u.rate = 0.9; u.pitch = 1.1;
-    u.onend = fi; u.onerror = fi;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-  } catch (e) { fi(); }
+    var s = window.speechSynthesis;
+    if (!s) return;
+    var u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    fraseActual = u;
+    s.speak(u);
+  } catch (e) {}
 }
 
 // Noms gravats amb la nostra veu (si el nom coincideix); si no, veu sintètica.
@@ -516,6 +537,7 @@ function desbloqueja() {
   if (haEstatFora) { haEstatFora = false; refesSo(); return; }
   if (desbloquejat) { reactivaSo(); return; }
   desbloquejat = true;
+  desbloquejaVeu();
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   if (ctx) {
     try { if (ctx.resume && ctx.state !== "closed") calla(ctx.resume()); } catch (e) {}
