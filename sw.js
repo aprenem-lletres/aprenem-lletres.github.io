@@ -1,7 +1,7 @@
 // Guarda el joc a la tauleta perquè funcioni sense internet.
 // Amb internet: sempre demana la versió més nova (si no ha canviat, GitHub respon "igual" i no es baixa res).
 // Sense internet (o si la xarxa tarda més de 4 s): fa servir la còpia guardada.
-var CACHE = "aprenem-202612131937";
+var CACHE = "aprenem-202612131959";
 var FITXERS = ["./", "index.html", "manifest.json", "icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
