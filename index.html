@@ -1671,7 +1671,50 @@ function cintura(C) {
 // Avalua una lletra (o una paraula repassada amb guia): forma, mirall, lletra confosa i sentit dels traços
 // suau = dins d'una paraula: lletres més petites i el dit no és més precís, per tant més marge,
 // i no es comprova el sentit dels traços (això es treballa amb les lletres soles a ESCRIU).
+// Maneres alternatives d'escriure alguns números (el 7 amb ratlleta, el 4 tancat, l'1 sense ganxo)
+var VARIANTS = {
+  "7": [[[[18, 0], [82, 0], [40, 100]], [[34, 52], [76, 52]]]],
+  "4": [[[[64, 0], [16, 68], [84, 68]], [[64, 0], [64, 100]]]],
+  "1": [[[[50, 0], [50, 100]]]]
+};
+function modelsDe(ch) {
+  var l = [calcModel(ch).model], v = VARIANTS[ch] || [], i, o = TRACOS[ch];
+  for (i = 0; i < v.length; i++) { TRACOS[ch] = v[i]; l.push(calcModel(ch).model); }
+  TRACOS[ch] = o;
+  return l;
+}
+// Números: es compara el traç amb els deu números (i les seves variants) i guanya el que s'hi assembla més.
+function avaluaXifra(text, model, tracosNen, normal) {
+  var tol = Math.max(22, (normal ? TOL2 : TOL) * E.esc);
+  var C = puntsNen(normal, model, tracosNen);
+  var tot = 0, i, d, j;
+  for (i = 0; i < C.length; i++) tot += C[i].length;
+  if (tot < 8) return { ok: false, motiu: "buit" };
+  var dist = {}, millorModel = null, millorC = null;
+  for (d = 0; d <= 9; d++) {
+    var ms = modelsDe(String(d));
+    for (j = 0; j < ms.length; j++) {
+      var Co = puntsNen(normal, ms[j], tracosNen), dd = distMitjana(ms[j], Co);
+      if (dist[d] === undefined || dd < dist[d]) {
+        dist[d] = dd;
+        if (String(d) === text) { millorModel = ms[j]; millorC = Co; }
+      }
+    }
+  }
+  var dObj = dist[text], altre = null;
+  for (d = 0; d <= 9; d++) if (String(d) !== text && (altre === null || dist[d] < dist[altre])) altre = d;
+  // al revés?
+  if (SIMETRIQUES.indexOf(text) < 0) {
+    var dm = distMitjana(mirall(millorModel), puntsNen(normal, mirall(millorModel), tracosNen));
+    if (dm < dObj * 0.7) return { ok: false, motiu: "mirall" };
+  }
+  if (dist[altre] < dObj * 0.85) return { ok: false, motiu: "altra", lletra: String(altre) };
+  var r = avalua(millorModel, millorC, tol);
+  if (!(r.cob >= COB2 - 0.04 && r.pre >= PRE2 - 0.05)) return { ok: false, motiu: "forma", r: r };
+  return { ok: true, r: r };
+}
 function avaluaLletra(text, model, tracosNen, normal, esLletra, suau) {
+  if (E.origen === "num" && /^[0-9]$/.test(text)) return avaluaXifra(text, model, tracosNen, normal);
   var tol = suau ? Math.max(38, (normal ? TOL2 : TOL) * E.esc * 1.4) : Math.max(22, (normal ? TOL2 : TOL) * E.esc);
   var C = puntsNen(normal, model, tracosNen);
   var tot = 0; for (var i = 0; i < C.length; i++) tot += C[i].length;
