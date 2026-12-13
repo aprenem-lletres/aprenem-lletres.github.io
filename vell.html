@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Aprenem lletres</title>
+<script>
+// Diagnostic per a tauletes velles: si alguna cosa falla en carregar, es mostra a la pantalla
+window.PAS = "inici";
+window.onerror = function (m, u, l, c) {
+  try {
+    var d = document.getElementById("diag");
+    if (!d) { d = document.createElement("div"); d.id = "diag"; d.style.cssText = "position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#fff;border:3px solid #E65100;color:#E65100;font:16px Arial;padding:10px;"; document.body.appendChild(d); }
+    d.innerHTML += "ERROR (" + window.PAS + "): " + m + " [linia " + l + "]<br>";
+  } catch (e) {}
+};
+setTimeout(function () {
+  if (window.PAS !== "app ok") window.onerror("No ha acabat de carregar", "", 0);
+}, 12000);
+</script>
+
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #FFF8E7; }
+body { font-family: "Arial Rounded MT Bold", "Droid Sans", Arial, sans-serif; font-weight: bold; color: #333;
+  -webkit-user-select: none; -webkit-tap-highlight-color: rgba(0,0,0,0); -webkit-touch-callout: none; }
+#stage { position: absolute; left: 0; top: 0; width: 1024px; height: 600px; overflow: hidden;
+  -webkit-transform-origin: 0 0; transform-origin: 0 0; background: #FFF8E7; }
+.screen { position: absolute; left: 0; top: 0; width: 1024px; height: 600px; display: none; }
+.btn { position: absolute; border-radius: 24px; text-align: center; cursor: pointer;
+  border-bottom: 8px solid rgba(0,0,0,0.25); }
+.btn:active { border-bottom-width: 2px; margin-top: 6px; }
+.icon { position: absolute; width: 90px; height: 90px; border-radius: 45px; cursor: pointer;
+  border-bottom: 6px solid rgba(0,0,0,0.25); }
+.icon img { width: 60px; height: 60px; margin: 15px; }
+.icon:active { border-bottom-width: 1px; margin-top: 5px; }
+.stars { position: absolute; right: 20px; top: 15px; height: 70px; font-size: 48px; line-height: 70px; }
+.stars img { width: 64px; height: 64px; vertical-align: middle; margin-right: 6px; }
+.titol { position: absolute; left: 0; width: 1024px; text-align: center; font-size: 56px; color: #E65100; pointer-events: none; }
+.icon, .btn { z-index: 2; }
+.off { opacity: 0.3; }
+
+/* Inici */
+.porta { width: 290px; height: 400px; top: 120px; color: #FFF; }
+.porta .big { font-size: 90px; line-height: 290px; height: 290px; }
+.porta img { width: 200px; height: 200px; margin-top: 45px; margin-bottom: 45px; }
+.porta .lbl { font-size: 44px; }
+.activitat { width: 290px; height: 330px; top: 150px; color: #FFF; }
+.activitat .big { font-size: 130px; line-height: 230px; height: 230px; }
+.activitat img { width: 160px; height: 160px; margin-top: 35px; margin-bottom: 35px; }
+.activitat .lbl { font-size: 42px; }
+.a4 { width: 225px; }
+.a4 img { width: 140px; height: 140px; margin-top: 45px; margin-bottom: 45px; }
+.sicard { width: 200px; height: 150px; top: 400px; font-size: 125px; line-height: 150px; background: #FFF; border: 6px solid #DDD; border-bottom: 14px solid #CCC; }
+.grup { width: 300px; height: 110px; font-size: 44px; line-height: 110px; color: #FFF; }
+.xip { width: 76px; height: 60px; font-size: 44px; line-height: 60px; color: #FFF; border-radius: 16px; }
+.xip.on { box-shadow: 0 0 0 5px #FFD600; }
+.menu { width: 290px; height: 205px; color: #FFF; }
+.menu .big { font-size: 80px; line-height: 140px; height: 140px; }
+.menu .lbl { font-size: 40px; }
+.menu img { width: 120px; height: 120px; margin-top: 12px; margin-bottom: 8px; }
+#chip { position: absolute; left: 20px; top: 15px; height: 70px; padding: 0 22px 0 8px; border-radius: 35px; background: #FFF;
+  border: 4px solid #DDD; font-size: 36px; line-height: 70px; cursor: pointer; white-space: nowrap; }
+#chip img { width: 56px; height: 56px; vertical-align: middle; margin-right: 8px; }
+
+/* Jugadors */
+.jug { width: 220px; height: 110px; font-size: 38px; line-height: 110px; color: #FFF; overflow: hidden; }
+.jug.sel { box-shadow: 0 0 0 8px #FFD600; }
+.borra { position: absolute; z-index: 5; width: 50px; height: 50px; border-radius: 25px; background: #FFF; color: #E53935; font-size: 34px; font-weight: bold;
+  line-height: 46px; text-align: center; border: 3px solid #DDD; cursor: pointer; }
+#nom-in { position: absolute; left: 212px; top: 170px; width: 600px; height: 110px; font-size: 64px; text-align: center;
+  border: 5px solid #42A5F5; border-radius: 24px; font-family: inherit; font-weight: bold; text-transform: uppercase;
+  -webkit-appearance: none; outline: none; padding: 0; }
+#dialeg { position: absolute; left: 0; top: 0; width: 1024px; height: 600px; background: rgba(0,0,0,0.45); display: none; z-index: 30; }
+#dialeg .caixa { position: absolute; left: 262px; top: 150px; width: 500px; height: 300px; background: #FFF; border-radius: 30px; text-align: center; }
+#dialeg .txt { font-size: 36px; margin-top: 40px; padding: 0 20px; }
+
+/* Graella */
+.cell { width: 110px; height: 150px; font-size: 100px; line-height: 150px; color: #FFF; border-radius: 20px; }
+.wcell { width: 100px; height: 180px; background: #FFF; border: 4px solid #DDD; }
+.wcell img { width: 88px; height: 88px; margin-top: 10px; }
+.wcell div { font-size: 26px; margin-top: 6px; }
+
+/* Lletra */
+#d-lletra { position: absolute; left: 40px; top: 110px; width: 420px; height: 420px; font-size: 400px;
+  line-height: 420px; text-align: center; border-radius: 40px; background: #FFF; border: 6px solid #EEE; }
+#d-img { position: absolute; left: 540px; top: 100px; width: 300px; height: 300px; }
+#d-word { position: absolute; left: 480px; top: 410px; width: 420px; text-align: center; font-size: 80px; letter-spacing: 6px; }
+
+/* Repassa */
+#cv { position: absolute; left: 0; top: 0; }
+
+/* Sons, paraules, números */
+.opt { width: 230px; height: 260px; top: 250px; font-size: 200px; line-height: 260px; background: #FFF;
+  border: 6px solid #DDD; border-bottom: 14px solid #CCC; }
+.ok { background: #66BB6A !important; color: #FFF !important; border-color: #388E3C !important; }
+.ko { background: #EEE !important; color: #BBB !important; }
+.shake { -webkit-animation: shake 0.5s; animation: shake 0.5s; }
+@-webkit-keyframes shake { 0%,100% { -webkit-transform: translateX(0);} 20%,60% { -webkit-transform: translateX(-18px);} 40%,80% { -webkit-transform: translateX(18px);} }
+@keyframes shake { 0%,100% { transform: translateX(0);} 20%,60% { transform: translateX(-18px);} 40%,80% { transform: translateX(18px);} }
+.mode { top: 25px; width: 170px; height: 70px; font-size: 34px; line-height: 70px; background: #FFF; color: #999; border: 4px solid #DDD; }
+.mode.on { background: #42A5F5; color: #FFF; border-color: #1E88E5; }
+.nivell { width: 140px; }
+.nivell img { width: 40px; height: 40px; margin-top: 15px; opacity: 0.45; }
+.nivell.on { background: #FFF3C4; border-color: #FFA000; }
+.nivell.on img { opacity: 1; }
+
+#p-img { position: absolute; left: 50px; top: 110px; width: 260px; height: 260px; }
+.slot { position: absolute; top: 140px; width: 110px; height: 150px; font-size: 110px; line-height: 150px; text-align: center;
+  border-radius: 18px; background: #FFF; border: 5px dashed #BBB; color: #E0E0E0; }
+.slot.fill { border: 5px solid #66BB6A; color: #2E7D32; background: #E8F5E9; }
+.slot.next { border-color: #FFA000; }
+.tile { width: 110px; height: 130px; top: 400px; font-size: 96px; line-height: 130px; background: #FFF; border: 5px solid #DDD; border-bottom: 12px solid #CCC; }
+
+.ncard { width: 200px; height: 165px; top: 375px; font-size: 120px; line-height: 165px; background: #FFF;
+  border: 6px solid #DDD; border-bottom: 14px solid #CCC; }
+#n-zona img, #e-num img { position: absolute; }
+.ncasa { position: absolute; top: 140px; width: 150px; height: 130px; border-radius: 26px; background: #FFF; border: 6px solid #DDD; font-size: 92px; line-height: 130px; text-align: center; font-weight: bold; }
+.ncasa.forat { border: 6px dashed #AB47BC; color: #AB47BC; }
+#n-text { position: absolute; left: 0; top: 245px; width: 1024px; text-align: center; font-size: 80px; color: #5C6BC0; }
+
+/* Marcador 2 jugadors */
+#marcador { z-index: 10; position: absolute; left: 212px; top: 548px; width: 600px; height: 48px; display: none; text-align: center; font-size: 30px; line-height: 44px; }
+#marcador span { display: inline-block; padding: 0 24px; margin: 0 8px; border-radius: 24px; border: 2px solid #DDD; background: #FFF; color: #999; }
+#marcador span.torn { color: #FFF; border-color: rgba(0,0,0,0.2); }
+#marcador img { width: 30px; height: 30px; vertical-align: middle; margin-left: 6px; margin-top: -6px; }
+
+/* Celebració */
+#party { position: absolute; left: 0; top: 0; width: 1024px; height: 600px; display: none; z-index: 20; background: rgba(255,255,255,0.6); }
+#party img { position: absolute; left: 362px; top: 150px; width: 300px; height: 300px;
+  -webkit-animation: pop 1.2s ease-out; animation: pop 1.2s ease-out; }
+@-webkit-keyframes pop { 0% { -webkit-transform: scale(0.1) rotate(-90deg); } 60% { -webkit-transform: scale(1.2) rotate(10deg); } 100% { -webkit-transform: scale(1) rotate(0); } }
+@keyframes pop { 0% { transform: scale(0.1) rotate(-90deg); } 60% { transform: scale(1.2) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
+#f-star { position: absolute; left: 412px; top: 95px; width: 200px; height: 200px; -webkit-animation: pop 1.2s ease-out; animation: pop 1.2s ease-out; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- INICI -->
+  <div class="screen" id="s-inici">
+    <div id="chip" onclick="obreJugadors()"><img id="chip-img" src="img/ic_persona.png"><span id="chip-nom"></span></div>
+    <div id="avis-safari" style="position:absolute; left:262px; top:12px; width:500px; padding:8px 0; border-radius:16px; background:#FFF3C4; border:3px solid #FFA000; color:#E65100; text-align:center; font-size:22px; line-height:28px; z-index:6; display:none;">A l'iPhone/iPad, obre-ho amb SAFARI<br>perquè el so funcioni sempre</div>
+    <div id="offline" style="position:absolute; left:0; top:568px; width:1024px; text-align:center; font-size:20px; color:#9E9E9E; display:none;"></div>
+    <div style="position:absolute; right:12px; top:578px; font-size:13px; color:#BDBDBD;">Imatges: Twemoji (CC BY 4.0) · versió 13-12 F · lleugera</div>
+    <div class="stars" id="inici-stars"><img src="img/ic_estrella.png"><span class="nstars">0</span></div>
+    <div class="btn porta" style="left:52px; background:#EF5350;" onclick="obreMenuLletres()">
+      <div class="big">A B C</div><div class="lbl">LLETRES</div></div>
+    <div class="btn porta" style="left:367px; background:#66BB6A;" onclick="obreMenuParaules()">
+      <img src="img/SOL.png"><div class="lbl">PARAULES</div></div>
+    <div class="btn porta" style="left:682px; background:#AB47BC;" onclick="obreNumeros()">
+      <div class="big">1 2 3</div><div class="lbl">NÚMEROS</div></div>
+  </div>
+
+  <!-- JUGADORS -->
+  <div class="screen" id="s-jugadors">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="tornaInici()"><img src="img/ic_casa.png"></div>
+    <div class="titol" id="j-titol" style="top:25px;">QUI JUGA?</div>
+    <div id="j-llista"></div>
+    <div class="btn mode" id="j-zero" style="left:30px; top:508px; width:250px; height:64px; line-height:64px; font-size:24px;" onclick="pregunta('POSAR LES ESTRELLES A ZERO?', estrellesAZero)">ESTRELLES A 0</div>
+    <div class="btn mode" id="j-tot" style="left:744px; top:508px; width:250px; height:64px; line-height:64px; font-size:24px;" onclick="pregunta('ESBORRAR TOTS ELS JUGADORS?', esborraTot)">ESBORRAR TOT</div>
+    <div class="btn mode" id="j-dos" style="left:337px; top:500px; width:350px; height:76px; line-height:76px;" onclick="canviaModeDos()">
+      <img src="img/ic_dos.png" style="width:56px; height:56px; vertical-align:middle; margin-right:10px;">2 JUGADORS</div>
+  </div>
+
+  <!-- NOU JUGADOR -->
+  <div class="screen" id="s-nom">
+    <div class="icon" id="nom-tanca" style="left:20px; top:12px; background:#FF7043;" onclick="obreJugadors()"><img src="img/ic_enrere.png"></div>
+    <div class="titol" id="nom-titol" style="top:60px;">COM ET DIUS?</div>
+    <input id="nom-in" type="text" maxlength="10" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div class="btn" id="nom-grava" style="left:212px; top:320px; width:260px; height:110px; background:#EF5350; color:#FFF; font-size:30px; line-height:110px; display:none;" onclick="gravaNom()">
+      <img src="img/ic_micro.png" style="width:70px; height:70px; vertical-align:middle; margin-right:6px;"><span id="nom-grava-txt">GRAVA</span></div>
+    <div class="btn" id="nom-escolta" style="left:492px; top:320px; width:120px; height:110px; background:#42A5F5; display:none;" onclick="escoltaVeuNova()">
+      <img src="img/ic_altaveu.png" style="width:80px; height:80px; margin-top:15px;"></div>
+    <div class="btn" id="nom-ok" style="left:387px; top:320px; width:250px; height:110px; background:#66BB6A;" onclick="desaNom()">
+      <img src="img/ic_fet.png" style="width:90px; height:90px; margin-top:10px;"></div>
+    <div id="nom-ajuda" style="position:absolute; left:0; top:460px; width:1024px; text-align:center; font-size:24px; color:#999; display:none;">Toca GRAVA i digues el nom (2 segons). Opcional.</div>
+  </div>
+
+  <!-- MENÚ LLETRES -->
+  <div class="screen" id="s-mlletres">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="tornaInici()"><img src="img/ic_casa.png"></div>
+    <div class="titol" style="top:25px;">LLETRES</div>
+    <div class="btn activitat a4" id="a-coneix" style="left:27px; background:#EF5350;" onclick="if(!dos) obreConeix()">
+      <div class="big" id="a-coneix-ll" style="font-size:66px;">A B C</div><div class="lbl">CONEIX</div></div>
+    <div class="btn activitat a4" style="left:275px; background:#42A5F5;" onclick="obreSons()">
+      <img src="img/ic_altaveu.png"><div class="lbl">ESCOLTA</div></div>
+    <div class="btn activitat a4" style="left:523px; background:#26A69A;" onclick="obreSoini()">
+      <img src="img/ti_ABELLA.png"><div class="lbl" style="font-size:34px;">SO INICIAL</div></div>
+    <div class="btn activitat a4" id="a-escriu" style="left:771px; background:#FFA726;" onclick="if(!dos) obreEscriuGrup()">
+      <img src="img/ic_llapis.png"><div class="lbl">ESCRIU</div></div>
+    <div id="grups" style="position:absolute; left:0; top:0; width:1024px; height:600px; background:rgba(255,248,231,0.97); z-index:20; display:none;">
+      <div class="titol" style="top:20px;">AMB QUINES LLETRES?</div>
+      <div id="grups-llista"></div>
+    </div>
+  </div>
+
+  <!-- MENÚ PARAULES -->
+  <div class="screen" id="s-mparaules">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="tornaInici()"><img src="img/ic_casa.png"></div>
+    <div class="titol" style="top:25px; color:#388E3C;">PARAULES</div>
+    <div class="btn activitat" style="left:209px; background:#66BB6A;" onclick="obreParaules()">
+      <img src="img/SOL.png"><div class="lbl">FORMA</div></div>
+    <div class="btn activitat" id="a-rparaula" style="left:524px; background:#FFA726;" onclick="if(!dos) obreRParaules()">
+      <img src="img/ic_llapis.png"><div class="lbl">REPASSA</div></div>
+  </div>
+
+  <!-- GRAELLA DE LLETRES (CONEIX) -->
+  <div class="screen" id="s-graella">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="obreMenuLletres()"><img src="img/ic_enrere.png"></div>
+    <div id="graella"></div>
+  </div>
+
+  <!-- UNA LLETRA -->
+  <div class="screen" id="s-lletra">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="obreConeix()"><img src="img/ic_enrere.png"></div>
+    <div class="icon" style="left:480px; top:12px; background:#42A5F5;" onclick="tocaLletra()"><img src="img/ic_altaveu.png"></div>
+    <div class="icon" style="left:914px; top:12px; background:#FFCA28;" onclick="escriuLletra(LLETRES[idx][0], 'lletra')"><img src="img/ic_llapis.png"></div>
+    <div id="d-lletra" onclick="tocaLletra()"></div>
+    <img id="d-img" src="img/ARBRE.png" onclick="tocaLletra()">
+    <div id="d-word"></div>
+    <div class="icon" style="left:480px; top:500px; background:#AB47BC;" onclick="mouLletra(-1)"><img src="img/ic_enrere.png"></div>
+    <div class="icon" style="left:914px; top:500px; background:#AB47BC;" onclick="mouLletra(1)"><img src="img/ic_endavant.png"></div>
+  </div>
+
+  <!-- TRIA PARAULA PER REPASSAR -->
+  <div class="screen" id="s-rparaules">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="tancaSelector()"><img src="img/ic_enrere.png"></div>
+    <div class="titol" style="top:25px; color:#388E3C;">TRIA UNA PARAULA</div>
+    <div id="rp-graella" style="position:absolute; left:0; top:110px; width:1024px; height:490px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
+  </div>
+
+  <!-- ESCRIU (llenç amb tracos) -->
+  <div class="screen" id="s-escriu">
+    <canvas id="cv" width="1024" height="600"></canvas>
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="tornaEscriu()"><img src="img/ic_enrere.png"></div>
+    <img id="e-img" src="img/SOL.png" style="position:absolute; left:125px; top:6px; width:96px; height:96px;" onclick="tocaEscriu()">
+    <div class="icon" id="e-so" style="left:228px; top:12px; background:#42A5F5;" onclick="tocaEscriu()"><img src="img/ic_altaveu.png"></div>
+    <div class="btn mode" id="e-guia" style="left:600px; top:18px; width:180px; height:70px; line-height:70px; font-size:30px;" onclick="canviaGuia()">GUIA</div>
+    <div class="icon" id="e-mira" style="left:800px; top:12px; background:#26A69A;" onclick="miraCom()"><img src="img/ic_mira.png"></div>
+    <div class="icon" style="left:914px; top:12px; background:#F48FB1;" onclick="esborraEscriu()"><img src="img/ic_goma.png"></div>
+    <div id="e-xips"></div>
+    <div class="icon" id="e-ok" style="left:914px; top:490px; background:#66BB6A;" onclick="comprovaEscriu()"><img src="img/ic_fet.png"></div>
+    <div id="e-num" style="position:absolute; left:20px; top:110px; width:340px; height:370px; display:none;"></div>
+    <div id="e-msg" style="position:absolute; left:162px; top:110px; width:700px; padding:14px 0; text-align:center; font-size:46px; color:#E65100; background:#FFF; border:5px solid #FFA726; border-radius:28px; box-shadow:0 6px 0 rgba(0,0,0,0.12); z-index:8; pointer-events:none; display:none;"></div>
+  </div>
+
+  <!-- SO INICIAL -->
+  <div class="screen" id="s-soini">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="obreMenuLletres()"><img src="img/ic_enrere.png"></div>
+    <div class="btn mode" id="si-toca" style="left:530px; width:170px;" onclick="modeSoini('toca')">TOCA</div>
+    <div class="btn mode" id="si-escriu" style="left:715px; width:170px;" onclick="modeSoini('escriu')">ESCRIU</div>
+    <img id="si-img" src="img/ti_ABELLA.png" style="position:absolute; left:412px; top:115px; width:200px; height:200px;" onclick="tocaSoini()">
+    <div class="icon" style="left:650px; top:165px; background:#42A5F5;" onclick="tocaSoini()"><img src="img/ic_altaveu.png"></div>
+    <div id="si-paraula" style="position:absolute; left:0; top:322px; width:1024px; text-align:center; font-size:42px; line-height:50px; letter-spacing:4px; display:none;"></div>
+    <div id="si-opts"></div>
+  </div>
+
+  <!-- SONS -->
+  <div class="screen" id="s-sons">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="obreMenuLletres()"><img src="img/ic_enrere.png"></div>
+    <div id="s-grup" style="position:absolute; left:700px; top:30px; width:300px; text-align:right; font-size:30px; color:#BDBDBD;"></div>
+    <div class="btn" style="left:412px; top:110px; width:200px; height:110px; background:#42A5F5;" onclick="tocaSo()">
+      <img src="img/ic_altaveu.png" style="width:90px; height:90px; margin-top:8px;"></div>
+    <div id="opts"></div>
+  </div>
+
+  <!-- PARAULES -->
+  <div class="screen" id="s-paraules">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="obreMenuParaules()"><img src="img/ic_enrere.png"></div>
+    <div class="btn mode" id="p-guia" style="left:770px; top:25px; width:125px; height:70px; line-height:70px; font-size:26px;" onclick="canviaGuiaP()">GUIA</div>
+    <div class="icon" style="left:914px; top:12px; background:#42A5F5;" onclick="tocaParaula()"><img src="img/ic_altaveu.png"></div>
+    <div class="btn mode nivell" id="nv1" style="left:150px;" onclick="triaNivell(1)"><img src="img/ic_estrella.png"></div>
+    <div class="btn mode nivell" id="nv2" style="left:305px;" onclick="triaNivell(2)"><img src="img/ic_estrella.png"><img src="img/ic_estrella.png"></div>
+    <div class="btn mode" id="p-tria" style="left:620px; top:25px; width:125px; height:70px; line-height:70px; font-size:26px;" onclick="selectorParaula('forma')">TRIA</div>
+    <div class="btn mode nivell" id="nv3" style="left:460px;" onclick="triaNivell(3)"><img src="img/ic_estrella.png"><img src="img/ic_estrella.png"><img src="img/ic_estrella.png"></div>
+    <img id="p-img" src="img/SOL.png" onclick="tocaParaula()">
+    <div id="slots"></div>
+    <div id="tiles"></div>
+    <div class="icon" id="p-next" style="left:914px; top:490px; background:#66BB6A; display:none;" onclick="carregaParaula()"><img src="img/ic_endavant.png"></div>
+  </div>
+
+  <!-- MENÚ NÚMEROS -->
+  <div class="screen" id="s-numeros">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="tornaInici()"><img src="img/ic_casa.png"></div>
+    <div class="titol" style="top:25px; color:#7B1FA2;">NÚMEROS</div>
+    <div class="btn menu" style="left:27px; top:180px; width:225px; height:260px; background:#26A69A;" onclick="obreJocN('compta')">
+      <div style="height:190px; padding-top:20px;"><img src="img/POMA.png" style="width:62px; height:62px; margin:0;"><img src="img/POMA.png" style="width:62px; height:62px; margin:0;"><img src="img/POMA.png" style="width:62px; height:62px; margin:0;"><div style="font-size:60px;">3</div></div>
+      <div class="lbl">COMPTA</div></div>
+    <div class="btn menu" style="left:275px; top:180px; width:225px; height:260px; background:#42A5F5;" onclick="obreJocN('escolta')">
+      <div style="height:190px;"><img src="img/ic_altaveu.png" style="width:100px; height:100px; margin-top:20px;"><div style="font-size:50px;">7</div></div>
+      <div class="lbl">ESCOLTA</div></div>
+    <div class="btn menu" style="left:523px; top:180px; width:225px; height:260px; background:#EC407A;" onclick="obreJocN('sumes')">
+      <div class="big" style="line-height:190px; height:190px; font-size:80px;">2+3</div><div class="lbl">SUMES</div></div>
+    <div class="btn menu" style="left:771px; top:180px; width:225px; height:260px; background:#AB47BC;" onclick="obreJocN('falta')">
+      <div class="big" style="line-height:190px; height:190px; font-size:60px;">3 _ 5</div><div class="lbl" style="font-size:34px;">QUIN FALTA?</div></div>
+  </div>
+
+  <!-- JOC DE NÚMEROS -->
+  <div class="screen" id="s-num">
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="obreNumeros()"><img src="img/ic_enrere.png"></div>
+    <div class="btn mode" id="nl5" style="left:125px; width:122px; font-size:22px;" onclick="triaNivellN(5)">FINS A 5</div>
+    <div class="btn mode" id="nl10" style="left:257px; width:122px; font-size:22px;" onclick="triaNivellN(10)">FINS A 10</div>
+    <div class="btn mode" id="nl20" style="left:389px; width:122px; font-size:22px;" onclick="triaNivellN(20)">FINS A 20</div>
+    <div class="btn mode on" id="nm-toca" style="left:530px;" onclick="modeNum('toca')">TOCA</div>
+    <div class="btn mode" id="nm-escriu" style="left:715px;" onclick="modeNum('escriu')">ESCRIU</div>
+    <div class="btn" id="n-alt" style="left:412px; top:120px; width:200px; height:110px; background:#42A5F5;" onclick="tocaN()">
+      <img src="img/ic_altaveu.png" style="width:90px; height:90px; margin-top:8px;"></div>
+    <div id="n-zona"></div>
+    <div id="n-text" onclick="tocaN()"></div>
+    <div class="btn ncard" id="nc0" style="left:172px;" onclick="triaN(0)"></div>
+    <div class="btn ncard" id="nc1" style="left:412px;" onclick="triaN(1)"></div>
+    <div class="btn ncard" id="nc2" style="left:652px;" onclick="triaN(2)"></div>
+  </div>
+
+  <!-- FINAL 2 JUGADORS -->
+  <div class="screen" id="s-final">
+    <img id="f-star" src="img/ic_estrella.png">
+    <div class="titol" id="f-titol" style="top:310px; font-size:80px;"></div>
+    <div class="titol" id="f-punts" style="top:410px; font-size:40px; color:#666;"></div>
+    <div class="icon" style="left:20px; top:12px; background:#FF7043;" onclick="tornaInici()"><img src="img/ic_casa.png"></div>
+    <div class="btn" style="left:387px; top:480px; width:250px; height:90px; background:#66BB6A; color:#FFF; font-size:40px; line-height:90px;" onclick="tornaAJugar()">UNA ALTRA!</div>
+  </div>
+
+  <div id="marcador"></div>
+  <div id="party"><img src="img/ic_estrella.png"></div>
+  <div id="dialeg"><div class="caixa">
+    <div class="txt" id="dl-txt"></div>
+    <div class="btn" style="left:60px; top:160px; width:170px; height:90px; background:#EF5350; color:#FFF; font-size:40px; line-height:90px;" onclick="dialegSi()">SÍ</div>
+    <div class="btn" style="left:270px; top:160px; width:170px; height:90px; background:#BDBDBD; color:#FFF; font-size:40px; line-height:90px;" onclick="tancaDialeg()">NO</div>
+  </div></div>
+</div>
+
+<audio id="au" preload="none"></audio>
+
+<script>
+// =====================================================================
+// DADES
+// =====================================================================
+var LLETRES = [
+  ["A","ARBRE"],["B","BARCA"],["C","CASA"],["D","DAU"],["E","ESTRELLA"],["F","FLOR"],
+  ["G","GAT"],["H","HERBA"],["I","ILLA"],["J","JERSEI"],["K","KIWI"],["L","LUPA"],
+  ["M","MOTO"],["N","NUVOL"],["O","OU"],["P","POMA"],["Q","QUADRE"],["R","RODA"],
+  ["S","SOL"],["T","TASSA"],["U","ULL"],["V","VELA"],["X","XOCOLATA"],["Z","ZEBRA"]
+];
+var ESCRIT = { "NUVOL": "NÚVOL" };
+var COLORS = ["#EF5350","#AB47BC","#42A5F5","#26A69A","#FFA726","#EC407A","#5C6BC0","#66BB6A"];
+var PARAULES = {
+  1: ["OU","PA","PI","OS","SOL","GAT","DAU","COR","FOC","GOT","NAU"],
+  2: ["CASA","POMA","MOTO","RODA","LUPA","VELA","PERA","CAMA","BOTA","SOPA","KIWI","FLOR","TREN","TAULA","BOLET","BARCA","ZEBRA","ARBRE"],
+  3: ["PILOTA","PATATA","GALETA","CADIRA","CARGOL","GLOBUS","JERSEI","TORTUGA","XOCOLATA"]
+};
+// Paraules curtes per repassar amb el dit
+var RPARAULES = ["OU","PA","PI","OS","SOL","GAT","DAU","COR","FOC","GOT","NAU","CASA","POMA","MOTO","LUPA","PERA"];
+var VOCALS = ["A","E","I","O","U"];
+// SO INICIAL: [clau, com s'escriu, lletra inicial, àudio]. Imatges: img/ti_<clau>.png (Twemoji, CC BY 4.0)
+var SOINI = [
+  ["ABELLA","ABELLA","A","pi_ABELLA"],
+  ["ANEC","ÀNEC","A","pi_ANEC"],
+  ["AVIO","AVIÓ","A","pi_AVIO"],
+  ["ARBRE","ARBRE","A","paraula_ARBRE"],
+  ["ANELL","ANELL","A","pi_ANELL"],
+  ["ARANYA","ARANYA","A","pi_ARANYA"],
+  ["ELEFANT","ELEFANT","E","pi_ELEFANT"],
+  ["ESTRELLA","ESTRELLA","E","paraula_ESTRELLA"],
+  ["ESQUIROL","ESQUIROL","E","pi_ESQUIROL"],
+  ["ESCALA","ESCALA","E","pi_ESCALA"],
+  ["ENTREPA","ENTREPÀ","E","pi_ENTREPA"],
+  ["ERICO","ERIÇÓ","E","pi_ERICO"],
+  ["ILLA","ILLA","I","paraula_ILLA"],
+  ["IMANT","IMANT","I","pi_IMANT"],
+  ["IOT","IOT","I","pi_IOT"],
+  ["OS","ÓS","O","pi_OS"],
+  ["OU","OU","O","paraula_OU"],
+  ["OCA","OCA","O","pi_OCA"],
+  ["ORELLA","ORELLA","O","pi_ORELLA"],
+  ["OCELL","OCELL","O","pi_OCELL"],
+  ["OLLA","OLLA","O","pi_OLLA"],
+  ["ULL","ULL","U","paraula_ULL"],
+  ["UNICORN","UNICORN","U","pi_UNICORN"],
+  ["ULLERES","ULLERES","U","pi_ULLERES"],
+  ["U","U","U","pi_U"],
+  ["MA","MÀ","M","pi_MA"],
+  ["MOTO","MOTO","M","paraula_MOTO"],
+  ["MONA","MONA","M","pi_MONA"],
+  ["MADUIXA","MADUIXA","M","pi_MADUIXA"],
+  ["MITJO","MITJÓ","M","pi_MITJO"],
+  ["MUSSOL","MUSSOL","M","pi_MUSSOL"],
+  ["NAS","NAS","N","pi_NAS"],
+  ["NENA","NENA","N","pi_NENA"],
+  ["NUVOL","NÚVOL","N","paraula_NUVOL"],
+  ["NEU","NEU","N","pi_NEU"],
+  ["NAU","NAU","N","paraula_NAU"],
+  ["NIU","NIU","N","pi_NIU"],
+  ["LUPA","LUPA","L","paraula_LUPA"],
+  ["DAU","DAU","D","paraula_DAU"],
+  ["DIT","DIT","D","pi_DIT"],
+  ["DRAC","DRAC","D","pi_DRAC"],
+  ["DOFI","DOFÍ","D","pi_DOFI"],
+  ["DINOSAURE","DINOSAURE","D","pi_DINOSAURE"],
+  ["DENT","DENT","D","pi_DENT"],
+  ["RODA","RODA","R","paraula_RODA"],
+  ["ROSA","ROSA","R","pi_ROSA"],
+  ["RAIM","RAÏM","R","pi_RAIM"],
+  ["RATOLI","RATOLÍ","R","pi_RATOLI"],
+  ["ROBOT","ROBOT","R","pi_ROBOT"],
+  ["REGAL","REGAL","R","pi_REGAL"],
+  ["BICICLETA","BICICLETA","B","pi_BICICLETA"],
+  ["BOTA","BOTA","B","paraula_BOTA"],
+  ["BALENA","BALENA","B","pi_BALENA"],
+  ["BARCA","BARCA","B","paraula_BARCA"],
+  ["BUFANDA","BUFANDA","B","pi_BUFANDA"],
+  ["BIBERO","BIBERÓ","B","pi_BIBERO"],
+  ["GAT","GAT","G","paraula_GAT"],
+  ["GOS","GOS","G","pi_GOS"],
+  ["GORILLA","GORIL·LA","G","pi_GORILLA"],
+  ["GORRA","GORRA","G","pi_GORRA"],
+  ["GUANTS","GUANTS","G","pi_GUANTS"],
+  ["GLOBUS","GLOBUS","G","paraula_GLOBUS"],
+  ["PA","PA","P","paraula_PA"],
+  ["POMA","POMA","P","paraula_POMA"],
+  ["PILOTA","PILOTA","P","paraula_PILOTA"],
+  ["PERA","PERA","P","paraula_PERA"],
+  ["PASTANAGA","PASTANAGA","P","pi_PASTANAGA"],
+  ["POP","POP","P","pi_POP"],
+  ["TASSA","TASSA","T","paraula_TASSA"],
+  ["TIGRE","TIGRE","T","pi_TIGRE"],
+  ["TOMAQUET","TOMÀQUET","T","pi_TOMAQUET"],
+  ["TREN","TREN","T","paraula_TREN"],
+  ["TORTUGA","TORTUGA","T","paraula_TORTUGA"],
+  ["TAMBOR","TAMBOR","T","pi_TAMBOR"],
+  ["CASA","CASA","C","paraula_CASA"],
+  ["COTXE","COTXE","C","pi_COTXE"],
+  ["CAMIO","CAMIÓ","C","pi_CAMIO"],
+  ["CARGOL","CARGOL","C","paraula_CARGOL"],
+  ["CAVALL","CAVALL","C","pi_CAVALL"],
+  ["CONILL","CONILL","C","pi_CONILL"],
+  ["SOL","SOL","S","paraula_SOL"],
+  ["SERP","SERP","S","pi_SERP"],
+  ["SABATA","SABATA","S","pi_SABATA"],
+  ["SINDRIA","SÍNDRIA","S","pi_SINDRIA"],
+  ["SABO","SABÓ","S","pi_SABO"],
+  ["SAL","SAL","S","pi_SAL"],
+  ["FOC","FOC","F","paraula_FOC"],
+  ["FLOR","FLOR","F","paraula_FLOR"],
+  ["FOCA","FOCA","F","pi_FOCA"],
+  ["FORMATGE","FORMATGE","F","pi_FORMATGE"],
+  ["FORMIGA","FORMIGA","F","pi_FORMIGA"],
+  ["FULLA","FULLA","F","pi_FULLA"],
+  ["XOCOLATA","XOCOLATA","X","paraula_XOCOLATA"],
+  ["XERINGA","XERINGA","X","pi_XERINGA"],
+  ["XAI","XAI","X","pi_XAI"],
+  ["JAQUETA","JAQUETA","J","pi_JAQUETA"],
+  ["JOGUINA","JOGUINA","J","pi_JOGUINA"],
+  ["JAGUAR","JAGUAR","J","pi_JAGUAR"],
+  ["JULIVERT","JULIVERT","J","pi_JULIVERT"],
+  ["LLAPIS","LLAPIS","LL","pi_LLAPIS"],
+  ["LLUNA","LLUNA","LL","pi_LLUNA"],
+  ["LLEO","LLEÓ","LL","pi_LLEO"],
+  ["LLIBRE","LLIBRE","LL","pi_LLIBRE"],
+  ["LLIMONA","LLIMONA","LL","pi_LLIMONA"],
+  ["LLIT","LLIT","LL","pi_LLIT"],
+  ["LLAMP","LLAMP","LL","pi_LLAMP"],
+  ["LLOP","LLOP","LL","pi_LLOP"]
+];
+var ESCRIT_OS = (ESCRIT.OS = "ÓS");
+// ---- BANC DE PARAULES (FORMA i REPASSA): les dibuixades + les de SO INICIAL ----
+var VELLES = ["ARBRE","BARCA","BOLET","BOTA","CADIRA","CAMA","CARGOL","CASA","COR","DAU","ESTRELLA","FLOR","FOC","GALETA","GAT","GLOBUS","GOT","HERBA","ILLA","JERSEI","KIWI","LUPA","MOTO","NAU","NUVOL","OU","PA","PATATA","PERA","PI","PILOTA","POMA","QUADRE","RODA","SOL","SOPA","TASSA","TAULA","TORTUGA","TREN","ULL","VELA","XOCOLATA","ZEBRA"];
+var BANC = [];
+(function () {
+  var i, vist = {};
+  for (i = 0; i < VELLES.length; i++) { BANC.push({ k: VELLES[i], t: escrit(VELLES[i]), img: VELLES[i], so: "paraula_" + VELLES[i] }); vist[VELLES[i]] = 1; }
+  for (i = 0; i < SOINI.length; i++) {
+    if (vist[SOINI[i][0]] || SOINI[i][0] === "U") continue;
+    BANC.push({ k: SOINI[i][0], t: SOINI[i][1], img: "ti_" + SOINI[i][0], so: SOINI[i][3] });
+  }
+})();
+// lletra "base" (sense accent): Ó -> O, Ç -> C
+function base(ch) { return ACCENTS[ch] ? ACCENTS[ch][0] : (ch === "Ç" ? "C" : ch); }
+function llargada(t) { return t.replace(/·/g, "").length; }
+function nivellDe(t) { var n = llargada(t); return n <= 3 ? 1 : (n <= 5 ? 2 : 3); }
+function escrivible(t) { return t.indexOf("Ç") < 0 && t.indexOf("·") < 0; }
+var OBJECTES = ["POMA","ESTRELLA","PILOTA","FLOR","COR","BOLET","GALETA","PERA","KIWI","GAT"];
+var RONDES = 10;   // en mode 2 jugadors: 5 torns cadascun
+var COLOR_J = ["#42A5F5", "#FFA726"];
+
+var stage = document.getElementById("stage");
+var escala = 1, idx = 0, bloqueig = false;
+
+// =====================================================================
+// UTILITATS
+// =====================================================================
+function $(id) { return document.getElementById(id); }
+// Rutes dels fitxers. A la versió "tot en un fitxer" (sense internet) venen de ASSETS.
+function rImg(n) { var p = "img/" + n + ".png"; return (window.ASSETS && window.ASSETS[p]) || p; }
+function rAud(n) { var p = "audio/" + n + ".mp3"; return (window.ASSETS && window.ASSETS[p]) || p; }
+function color(i) { return COLORS[i % COLORS.length]; }
+function aleatori(n) { return Math.floor(Math.random() * n); }
+function barreja(a) {
+  var b = a.slice(0), i, j, t;
+  for (i = b.length - 1; i > 0; i--) { j = aleatori(i + 1); t = b[i]; b[i] = b[j]; b[j] = t; }
+  return b;
+}
+function posLletra(l) { for (var i = 0; i < LLETRES.length; i++) { if (LLETRES[i][0] === l) return i; } return 0; }
+function escrit(p) { return ESCRIT[p] || p; }
+function llegeix(k, def) { try { var v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
+function desa(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+function ajusta() {
+  var w = window.innerWidth, h = window.innerHeight;
+  escala = Math.min(w / 1024, h / 600);
+  var t = "scale(" + escala + ")";
+  stage.style.webkitTransform = t;
+  stage.style.transform = t;
+  stage.style.left = Math.round((w - 1024 * escala) / 2) + "px";
+  stage.style.top = Math.round((h - 600 * escala) / 2) + "px";
+}
+window.onresize = ajusta;
+window.onorientationchange = function () { setTimeout(ajusta, 300); };
+
+// =====================================================================
+// SO
+// Web Audio (tauletes modernes: sons precarregats, sonen a l'instant) o,
+// si no n'hi ha (tauleta Coocaa), l'element <audio>.
+// so(nom, despres, maxms): reprodueix un so i, quan acaba, crida "despres".
+// =====================================================================
+var au = $("au");
+var seguent = null, timerSeguent = null, fitxa = 0, timerJoc = null;
+var AC = window.AudioContext || window.webkitAudioContext;
+var ctx = null, buffers = {}, carregant = {}, fontActual = null;
+// Tauletes velles (iOS 9-10, sense "service worker"): poca memòria. No es preparen tots els sons d'entrada
+// (descomprimits ocupen uns 60 MB); només els bàsics, i la resta quan calen, guardant-ne com a molt 40.
+var VELLA = !("serviceWorker" in navigator), ORDRE_SONS = [], BASICS = {};
+function guardaBuffer(nom, b) {
+  buffers[nom] = b;
+  if (!VELLA || BASICS[nom]) return;
+  ORDRE_SONS.push(nom);
+  while (ORDRE_SONS.length > 40) { var v = ORDRE_SONS.shift(); if (v !== nom) delete buffers[v]; }
+}
+if (AC) { try { ctx = new AC(); } catch (e) { ctx = null; } }
+// iPhone/iPad: sense això, el mode silenci del telèfon apaga tots els sons del joc
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+
+function executaSeguent() {
+  clearTimeout(timerSeguent);
+  if (seguent) { var f = seguent; seguent = null; f(); }
+}
+au.addEventListener("ended", function () { executaSeguent(); }, false);
+
+function atura() {
+  fitxa++;
+  seguent = null;
+  clearTimeout(timerSeguent);
+  if (fontActual) { try { fontActual.onended = null; fontActual.stop(0); } catch (e) {} fontActual = null; }
+  try { au.pause(); } catch (e) {}
+  callaVeu();
+}
+
+function carregaBuffer(nom, cb) {
+  if (buffers[nom]) { if (cb) cb(buffers[nom]); return; }
+  if (carregant[nom]) { if (cb) carregant[nom].push(cb); return; }
+  carregant[nom] = cb ? [cb] : [];
+  function acaba(b) {
+    var l = carregant[nom] || []; delete carregant[nom];
+    if (b) guardaBuffer(nom, b);
+    for (var i = 0; i < l.length; i++) l[i](b || null);
+  }
+  var dades = window.ASSETS && window.ASSETS["audio/" + nom + ".mp3"];
+  if (dades) {
+    try {
+      var bin = atob(dades.substring(dades.indexOf(",") + 1)), n = bin.length, buf = new Uint8Array(n);
+      for (var q = 0; q < n; q++) buf[q] = bin.charCodeAt(q);
+      ctx.decodeAudioData(buf.buffer, function (b) { acaba(b); }, function () { acaba(null); });
+    } catch (e) { acaba(null); }
+    return;
+  }
+  try {
+    var x = new XMLHttpRequest();
+    x.open("GET", "audio/" + nom + ".mp3", true);
+    x.responseType = "arraybuffer";
+    x.onload = function () {
+      if (!x.response || (x.status !== 200 && x.status !== 0)) { acaba(null); return; }
+      try { ctx.decodeAudioData(x.response, function (b) { acaba(b); }, function () { acaba(null); }); }
+      catch (e) { acaba(null); }
+    };
+    x.onerror = function () { acaba(null); };
+    x.send();
+  } catch (e) { acaba(null); }
+}
+
+function soElement(nom, maxms) {
+  try { au.src = rAud(nom); au.load(); au.play(); } catch (e) {}
+  if (seguent) timerSeguent = setTimeout(executaSeguent, maxms || 4000);
+}
+
+function so(nom, despres, maxms, avanc) {
+  atura();
+  seguent = despres || null;
+  var meva = fitxa;
+  if (ctx && ctx.state === "closed" && AC) { try { ctx = new AC(); } catch (e) {} }
+  if (!ctx) { soElement(nom, maxms); return; }
+  carregaBuffer(nom, function (b) {
+    if (meva !== fitxa) return;
+    if (!b) { soElement(nom, maxms); return; }
+    try { if (ctx.state !== "running" && ctx.state !== "closed" && ctx.resume) calla(ctx.resume()); } catch (e) {}
+    var s = ctx.createBufferSource();
+    s.buffer = b;
+    s.connect(ctx.destination);
+    s.onended = function () { if (meva === fitxa) { fontActual = null; executaSeguent(); } };
+    if (s.start) s.start(0); else s.noteOn(0);
+    fontActual = s;
+    // avanc: encadena el so següent uns ms abans d'acabar (per no deixar silenci entre frase i nom)
+    if (seguent) timerSeguent = setTimeout(executaSeguent, avanc ? Math.max(0, Math.round(b.duration * 1000) - avanc) : Math.round(b.duration * 1000) + 600);
+  });
+}
+// Reprodueix una llista de sons un darrere l'altre
+function seq(llista, despres) {
+  if (!llista.length) { if (despres) despres(); return; }
+  so(llista[0], function () { seq(llista.slice(1), despres); }, 2500);
+}
+function errada(despres) { so("error", despres, 800); }
+// Felicitacions: se'n tria una a l'atzar, sense repetir l'anterior.
+// Algunes porten el nom gravat dins ("Molt bé, Mateo"): llavors no cal dir el nom després.
+var FRASES = 8, darreraFrase = "";
+var FRASES_NOM = { "MATEO": ["benom_MATEO"] };
+function frase() {
+  var n;
+  do { n = "be" + (1 + aleatori(FRASES)); } while (n === darreraFrase);
+  darreraFrase = n;
+  return n;
+}
+// Felicita al jugador: una frase general, o la seva frase personal (1 de cada 3 vegades)
+function felicitaNom(nom, despres) {
+  var propies = FRASES_NOM[clauNom(nom)];
+  if (propies && aleatori(3) === 0) {
+    var f = propies[aleatori(propies.length)];
+    if (f !== darreraFrase) { darreraFrase = f; so(f, despres, 3000); return; }
+  }
+  so(frase(), despres, 3000);
+}
+
+// Veu sintètica per als noms (no cal gravar-los)
+var veuNom = null;
+function triaVeu() {
+  if (!window.speechSynthesis) return;
+  var v = window.speechSynthesis.getVoices(), i, ca = null, es = null;
+  for (i = 0; i < v.length; i++) {
+    var l = (v[i].lang || "").toLowerCase();
+    if (!ca && l.indexOf("ca") === 0) ca = v[i];
+    if (!es && l.indexOf("es") === 0) es = v[i];
+  }
+  veuNom = ca || es || null;
+}
+if (window.speechSynthesis) {
+  triaVeu();
+  try { window.speechSynthesis.onvoiceschanged = triaVeu; } catch (e) {}
+}
+// Veu sintètica. A iPhone/iPad (i Chrome) falla si es fa "speak" just després de "cancel",
+// i també si mai no s'ha parlat dins d'un toc: per això esperem una mica i la desbloquegem al primer toc.
+var fraseActual = null;   // referència perquè el navegador no l'esborri abans d'acabar
+function veuOcupada() { var s = window.speechSynthesis; return !!(s && (s.speaking || s.pending)); }
+function callaVeu() { try { if (veuOcupada()) window.speechSynthesis.cancel(); } catch (e) {} }
+function diNom(text, despres) {
+  var meva = fitxa, fet = false, s = window.speechSynthesis;
+  function fi() { if (fet) return; fet = true; clearTimeout(t); if (meva === fitxa && despres) despres(); }
+  var t = setTimeout(fi, 3000);
+  if (!s || !text) { fi(); return; }
+  if (!veuNom) triaVeu();
+  function parla() {
+    if (meva !== fitxa) return;
+    try {
+      var u = new SpeechSynthesisUtterance(text.toLowerCase());
+      if (veuNom) { u.voice = veuNom; u.lang = veuNom.lang; } else { u.lang = "ca-ES"; }
+      u.rate = 0.9; u.pitch = 1.1; u.volume = 1;
+      u.onend = fi; u.onerror = fi;
+      fraseActual = u;
+      s.speak(u);
+      try { if (s.paused) s.resume(); } catch (e) {}
+    } catch (e) { fi(); }
+  }
+  callaVeu();
+  parla();
+}
+function desbloquejaVeu() {
+  try {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    var u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    fraseActual = u;
+    s.speak(u);
+  } catch (e) {}
+}
+
+// Noms gravats amb la nostra veu (si el nom coincideix); si no, veu sintètica.
+var NOMS_GRAVATS = { "AMELIA": 1, "MATEO": 1 };
+function clauNom(n) {
+  var s = (n || "").toUpperCase(), de = "ÀÁÈÉÍÏÒÓÚÜ", a = "AAEEIIOOUU", r = "", i, k;
+  for (i = 0; i < s.length; i++) { k = de.indexOf(s.charAt(i)); r += k >= 0 ? a.charAt(k) : s.charAt(i); }
+  return r.replace(/[^A-Z]/g, "");
+}
+// Veu gravada d'un jugador (amb el micròfon, dins del joc)
+function veuDe(k) {
+  for (var i = 0; i < jug.length; i++) { if (clauNom(jug[i].nom) === k && jug[i].veu) return jug[i].veu; }
+  return null;
+}
+function descodificaVeu(clau, dades, cb) {
+  if (!ctx || !dades) { if (cb) cb(null); return; }
+  try {
+    var bin = atob(dades.substring(dades.indexOf(",") + 1)), n = bin.length, buf = new Uint8Array(n);
+    for (var q = 0; q < n; q++) buf[q] = bin.charCodeAt(q);
+    ctx.decodeAudioData(buf.buffer, function (b) { buffers[clau] = b; if (cb) cb(b); }, function () { if (cb) cb(null); });
+  } catch (e) { if (cb) cb(null); }
+}
+function nomSo(nom, despres) {
+  var k = clauNom(nom), clau = "veu_" + k, v = veuDe(k);
+  if (v && buffers[clau] && buffers[clau].__v === v.length) { so(clau, despres, 2500); return; }
+  if (v && ctx) {
+    var meva = fitxa;
+    descodificaVeu(clau, v, function (b) {
+      if (meva !== fitxa) return;
+      if (b) { b.__v = v.length; so(clau, despres, 2500); }
+      else if (NOMS_GRAVATS[k]) so("nom_" + k, despres, 2500);
+      else diNom(nom, despres);
+    });
+    return;
+  }
+  if (NOMS_GRAVATS[k]) so("nom_" + k, despres, 2500);
+  else diNom(nom, despres);
+}
+function dosNoms(a, b, despres) { nomSo(a, function () { nomSo(b, despres); }); }
+
+// Desbloqueig i reactivació del so.
+// iPhone/iPad: si mentre el joc és en segon pla una altra app fa sonar alguna cosa, iOS deixa el
+// so del joc "interromput". A cada toc i en tornar al joc, el reactivem; si no torna, en fem un de nou.
+var desbloquejat = false;
+function calla(p) { try { if (p && p["catch"]) p["catch"](function () {}); } catch (e) {} }   // ignora errors de promeses
+function soActiu() { return !ctx || ctx.state === "running"; }
+function cop() {   // un so buit de 1 mostra: desbloqueja el so a iOS si es fa dins d'un toc
+  try {
+    var s = ctx.createBufferSource();
+    s.buffer = ctx.createBuffer(1, 1, 22050);
+    s.connect(ctx.destination);
+    if (s.start) s.start(0); else s.noteOn(0);
+  } catch (e) {}
+}
+function reactivaSo() {
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  if (!ctx || soActiu()) return;
+  try { if (ctx.resume && ctx.state !== "closed") calla(ctx.resume()); } catch (e) {}
+  cop();
+  setTimeout(function () {
+    if (soActiu() || !AC) return;
+    // no ha tornat: substituïm el context de so (els sons ja carregats es conserven)
+    try { if (ctx.close && ctx.state !== "closed") calla(ctx.close()); } catch (e) {}
+    try { ctx = new AC(); cop(); } catch (e) {}
+  }, 400);
+}
+function desbloqueja() {
+  if (haEstatFora) { haEstatFora = false; refesSo(); return; }
+  if (desbloquejat) { reactivaSo(); return; }
+  desbloquejat = true;
+  desbloquejaVeu();
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  if (ctx) {
+    try { if (ctx.resume && ctx.state !== "closed") calla(ctx.resume()); } catch (e) {}
+    cop();
+  }
+  try { au.src = rAud("silenci"); au.load(); au.play(); } catch (e) {}
+}
+document.addEventListener("touchend", desbloqueja, true);
+document.addEventListener("click", desbloqueja, true);
+// En tornar del segon pla, iOS de vegades diu que el so funciona però queda mut
+// (sobretot si una altra app ha fet sonar alguna cosa). Per això, en tornar, el refem sempre.
+var haEstatFora = false;
+function refesSo() {
+  if (!AC) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  atura();
+  try { if (ctx && ctx.close && ctx.state !== "closed") calla(ctx.close()); } catch (e) {}
+  try { ctx = new AC(); calla(ctx.resume()); cop(); } catch (e) {}
+  try { au.pause(); au.removeAttribute("src"); au.load(); } catch (e) {}
+}
+function tornaDeFora() { if (haEstatFora) { haEstatFora = false; refesSo(); } }
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) haEstatFora = true; else tornaDeFora();
+}, false);
+window.addEventListener("pagehide", function () { haEstatFora = true; }, false);
+window.addEventListener("blur", function () { haEstatFora = true; }, false);
+window.addEventListener("pageshow", tornaDeFora, false);
+window.addEventListener("focus", tornaDeFora, false);
+
+var imatgesCarregades = [];
+function precarrega() {
+  for (var m = 0; m < OBJECTES.length; m++) { var im = new Image(); im.src = rImg(OBJECTES[m]); imatgesCarregades.push(im); }
+  if (!ctx) return;
+  var l = ["error", "torna", "mes", "fan", "guanya"], i, k;
+  for (i = 1; i <= FRASES; i++) l.push("be" + i);
+  for (k in FRASES_NOM) { for (i = 0; i < FRASES_NOM[k].length; i++) l.push(FRASES_NOM[k][i]); }
+  for (k in NOMS_GRAVATS) l.push("nom_" + k);
+  for (i = 0; i <= 20; i++) l.push("num_" + i);
+  for (k in SONS_PURS) l.push("so_" + k);
+  for (i = 0; i < SOINI.length; i++) if (l.indexOf(SOINI[i][3]) < 0) l.push(SOINI[i][3]);
+  for (i = 0; i < BANC.length; i++) if (l.indexOf(BANC[i].so) < 0) l.push(BANC[i].so);
+  l.push("pi_PREGUNTA"); l.push("quants"); l.push("falta");
+  for (k in AVISOS) l.push(AVISOS[k]);
+  if (VELLA) {
+    // només els sons de cada moment (felicitacions, error, avisos, noms); la resta es carrega quan toca
+    var bas = [], q;
+    for (q = 0; q < l.length; q++) if (!/^(num_|so_|pi_|paraula_|lletra_)/.test(l[q]) || l[q] === "pi_PREGUNTA") { bas.push(l[q]); BASICS[l[q]] = 1; }
+    l = bas;
+  }
+  else for (i = 0; i < LLETRES.length; i++) l.push("lletra_" + LLETRES[i][0]);
+  if (!VELLA) {
+    for (k in PARAULES) { for (i = 0; i < PARAULES[k].length; i++) l.push("paraula_" + PARAULES[k][i]); }
+    for (i = 0; i < LLETRES.length; i++) l.push("paraula_" + LLETRES[i][1]);
+  }
+  var n = 0;
+  function seg() { if (n < l.length) { carregaBuffer(l[n++], function () { seg(); }); } }
+  seg(); seg(); seg();
+}
+
+// =====================================================================
+// JUGADORS
+// =====================================================================
+var jug = [];        // [{nom:"PAU", e:12}]
+var actiu = 0;       // jugador actiu (mode 1 jugador)
+var dos = null;      // mode 2 jugadors: {a:i, b:j, torn:0, punts:[0,0], rondes:0}
+var errorsRonda = 0;
+var tornaAJugar = function () { tornaInici(); };
+
+function carregaJugadors() {
+  try { jug = JSON.parse(llegeix("jugadors", "[]")) || []; } catch (e) { jug = []; }
+  actiu = parseInt(llegeix("actiu", "0"), 10) || 0;
+  if (actiu >= jug.length) actiu = 0;
+}
+function desaJugadors() {
+  try { localStorage.setItem("jugadors", JSON.stringify(jug)); }
+  catch (e) {   // sense espai: desem sense les veus gravades
+    try { var s = []; for (var i = 0; i < jug.length; i++) s.push({ nom: jug[i].nom, e: jug[i].e }); localStorage.setItem("jugadors", JSON.stringify(s)); } catch (e2) {}
+  }
+  desa("actiu", String(actiu));
+}
+function jugadorTorn() { return dos ? (dos.torn === 0 ? dos.a : dos.b) : actiu; }
+function nomTorn() { var j = jug[jugadorTorn()]; return j ? j.nom : ""; }
+
+function pintaInici() {
+  if (dos) {
+    $("chip-img").src = rImg("ic_dos");
+    $("chip-nom").innerHTML = jug[dos.a].nom + " + " + jug[dos.b].nom;
+    $("inici-stars").style.display = "none";
+  } else {
+    $("chip-img").src = rImg("ic_persona");
+    $("chip-nom").innerHTML = jug[actiu] ? jug[actiu].nom : "";
+    $("inici-stars").style.display = "block";
+  }
+  pintaEstrelles();
+}
+function pintaEstrelles() {
+  var els = document.getElementsByClassName("nstars"), n = jug[actiu] ? jug[actiu].e : 0;
+  for (var i = 0; i < els.length; i++) { els[i].innerHTML = n; }
+}
+
+var modeTriaDos = false, seleccio = [];
+function obreJugadors() {
+  modeTriaDos = false; seleccio = [];
+  mostra("s-jugadors");
+  pintaJugadors();
+}
+function pintaJugadors() {
+  var html = "", i, n = jug.length, col, fila, x, y;
+  for (i = 0; i <= n && i < 8; i++) {
+    col = i % 4; fila = Math.floor(i / 4);
+    x = 52 + col * 240; y = 140 + fila * 160;
+    if (i < n) {
+      var sel = false;
+      for (var k = 0; k < seleccio.length; k++) if (seleccio[k] === i) sel = true;
+      html += '<div class="btn jug' + (sel ? ' sel' : '') + '" style="left:' + x + 'px; top:' + y + 'px; background:' + color(i) +
+        ';" onclick="triaJugador(' + i + ')">' + jug[i].nom + '<div style="position:absolute; left:0; bottom:4px; width:100%; font-size:20px; line-height:24px;">' + jug[i].e + ' <img src="' + rImg("ic_estrella") + '" style="width:20px; height:20px; vertical-align:-3px;"></div></div>';
+      if (!modeTriaDos) html += '<div class="borra" style="left:' + (x + 190) + 'px; top:' + (y - 16) + 'px;" onclick="preguntaBorrar(' + i + ')">×</div>';
+      if (!modeTriaDos && potGravar()) html += '<div class="borra" style="left:' + (x - 16) + 'px; top:' + (y - 16) + 'px; background:' + (jug[i].veu ? '#C8E6C9' : '#FFF') + ';" onclick="editaJugador(' + i + ')"><img src="' + rImg("ic_micro") + '" style="width:30px; height:30px; margin-top:8px;"></div>';
+    } else if (!modeTriaDos) {
+      html += '<div class="btn jug" style="left:' + x + 'px; top:' + y + 'px; background:#FFF; color:#66BB6A; border:4px dashed #66BB6A; font-size:80px;" onclick="nouJugador()">+</div>';
+    }
+  }
+  $("j-llista").innerHTML = html;
+  $("j-titol").innerHTML = modeTriaDos ? "TRIA DOS JUGADORS" : "QUI JUGA?";
+  $("j-dos").className = "btn mode" + (modeTriaDos ? " on" : "");
+  $("j-dos").style.display = n >= 2 ? "block" : "none";
+  $("j-zero").style.display = modeTriaDos ? "none" : "block";
+  $("j-tot").style.display = modeTriaDos ? "none" : "block";
+}
+function canviaModeDos() { modeTriaDos = !modeTriaDos; seleccio = []; pintaJugadors(); }
+function triaJugador(i) {
+  if (!modeTriaDos) {
+    actiu = i; dos = null; desaJugadors();
+    tornaInici();
+    nomSo(jug[i].nom);
+    return;
+  }
+  for (var k = 0; k < seleccio.length; k++) { if (seleccio[k] === i) { seleccio.splice(k, 1); pintaJugadors(); return; } }
+  seleccio.push(i);
+  pintaJugadors();
+  if (seleccio.length === 2) {
+    dos = { a: seleccio[0], b: seleccio[1], torn: 0, punts: [0, 0], rondes: 0 };
+    setTimeout(function () { tornaInici(); dosNoms(jug[dos.a].nom, jug[dos.b].nom); }, 300);
+  }
+}
+// ---- Gravar el nom amb el micròfon (només on el navegador ho permet: GitHub Pages, https) ----
+var editant = -1, veuNova = null, gravador = null, fluxMicro = null;
+function potGravar() {
+  return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && window.FileReader &&
+    (location.protocol === "https:" || location.hostname === "localhost") && dinsDeLaFinestra());
+}
+// Dins d'un marc (p. ex. la pàgina de Claude) el micròfon no està permès
+function dinsDeLaFinestra() { try { return window.top === window.self; } catch (e) { return false; }
+}
+function pintaPantallaNom() {
+  var g = potGravar();
+  $("nom-grava").style.display = g ? "block" : "none";
+  $("nom-ajuda").style.display = g ? "block" : "none";
+  $("nom-escolta").style.display = (g && veuNova) ? "block" : "none";
+  $("nom-ok").style.left = g ? "632px" : "387px";
+  $("nom-ok").style.width = g ? "180px" : "250px";
+  $("nom-grava-txt").innerHTML = veuNova ? "TORNA-HI" : "GRAVA";
+}
+function nouJugador() {
+  editant = -1; veuNova = null;
+  $("nom-in").value = "";
+  $("nom-titol").innerHTML = "COM ET DIUS?";
+  $("nom-tanca").style.display = jug.length ? "block" : "none";
+  mostra("s-nom");
+  pintaPantallaNom();
+  setTimeout(function () { try { $("nom-in").focus(); } catch (e) {} }, 300);
+}
+function editaJugador(i) {
+  editant = i; veuNova = jug[i].veu || null;
+  $("nom-in").value = jug[i].nom;
+  $("nom-titol").innerHTML = "EL NOM DE " + jug[i].nom;
+  $("nom-tanca").style.display = "block";
+  mostra("s-nom");
+  pintaPantallaNom();
+}
+function sessioAudio(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }
+function acabaMicro() {
+  try { if (fluxMicro) { var t = fluxMicro.getTracks(); for (var i = 0; i < t.length; i++) t[i].stop(); } } catch (e) {}
+  fluxMicro = null; gravador = null;
+  sessioAudio("playback");
+}
+function gravaNom() {
+  if (gravador) return;
+  try { $("nom-in").blur(); } catch (e) {}
+  atura();
+  sessioAudio("play-and-record");
+  var b = $("nom-grava"), txt = $("nom-grava-txt");
+  txt.innerHTML = "...";
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flux) {
+    fluxMicro = flux;
+    var trossos = [];
+    try { gravador = new MediaRecorder(flux); } catch (e) { acabaMicro(); errada(); return; }
+    gravador.ondataavailable = function (e) { if (e.data && e.data.size) trossos.push(e.data); };
+    gravador.onstop = function () {
+      var tipus = (gravador && gravador.mimeType) || (trossos[0] && trossos[0].type) || "audio/mp4";
+      acabaMicro();
+      b.style.background = "#EF5350";
+      var blob = new Blob(trossos, { type: tipus }), fr = new FileReader();
+      fr.onload = function () {
+        veuNova = fr.result;
+        pintaPantallaNom();
+        refesSo();                       // després del micròfon, iOS canvia el so: el refem
+        setTimeout(escoltaVeuNova, 300);
+      };
+      fr.readAsDataURL(blob);
+    };
+    gravador.start();
+    b.style.background = "#B71C1C";
+    txt.innerHTML = "PARLA!";
+    setTimeout(function () { try { if (gravador && gravador.state === "recording") gravador.stop(); } catch (e) {} }, 2200);
+  })["catch"](function () {
+    acabaMicro();
+    txt.innerHTML = "SENSE MICRO";
+    setTimeout(pintaPantallaNom, 2000);
+  });
+}
+function escoltaVeuNova() {
+  if (!veuNova) return;
+  descodificaVeu("veu_prova", veuNova, function (bf) { if (bf) so("veu_prova"); });
+}
+function desaNom() {
+  var n = ($("nom-in").value || "").replace(/^\s+|\s+$/g, "").toUpperCase().substring(0, 10);
+  if (!n) { errada(); return; }
+  try { $("nom-in").blur(); } catch (e) {}
+  if (editant >= 0) {
+    jug[editant].nom = n;
+    if (veuNova) jug[editant].veu = veuNova;
+    editant = -1;
+    desaJugadors();
+    obreJugadors();
+    nomSo(n);
+    return;
+  }
+  jug.push(veuNova ? { nom: n, e: 0, veu: veuNova } : { nom: n, e: 0 });
+  // si veníem de la versió sense jugadors, les estrelles d'abans són per al primer
+  if (jug.length === 1) { jug[0].e = parseInt(llegeix("estrelles", "0"), 10) || 0; }
+  actiu = jug.length - 1; dos = null;
+  desaJugadors();
+  tornaInici();
+  nomSo(n);
+}
+// Diàleg de confirmació: pregunta(text, accio)
+var accioDialeg = null;
+function pregunta(text, accio) { accioDialeg = accio; $("dl-txt").innerHTML = text; $("dialeg").style.display = "block"; }
+function tancaDialeg() { $("dialeg").style.display = "none"; }
+function dialegSi() { tancaDialeg(); var f = accioDialeg; accioDialeg = null; if (f) f(); }
+function preguntaBorrar(i) {
+  pregunta("ESBORRAR " + jug[i].nom + "?", function () {
+    jug.splice(i, 1);
+    actiu = 0; dos = null; desaJugadors();
+    if (!jug.length) { nouJugador(); return; }
+    pintaJugadors();
+  });
+}
+function estrellesAZero() {
+  for (var i = 0; i < jug.length; i++) jug[i].e = 0;
+  desaJugadors();
+  pintaJugadors();
+}
+function esborraTot() {
+  jug = []; actiu = 0; dos = null;
+  desaJugadors();
+  // també el progrés de les paraules i els nivells
+  var claus = ["nivell", "nivellN", "estrelles", "paraula_n1", "paraula_n2", "paraula_n3"];
+  for (var i = 0; i < claus.length; i++) { try { localStorage.removeItem(claus[i]); } catch (e) {} }
+  nouJugador();
+}
+
+// =====================================================================
+// ESTRELLES, TORNS I CELEBRACIONS
+// =====================================================================
+function festa() {
+  var p = $("party"), img = p.getElementsByTagName("img")[0];
+  var nova = img.cloneNode(true);
+  p.replaceChild(nova, img);
+  p.style.display = "block";
+  setTimeout(function () { p.style.display = "none"; }, 1400);
+}
+function sumaEstrella() {
+  var j = jug[jugadorTorn()];
+  if (j) { j.e++; desaJugadors(); }
+  pintaEstrelles();
+  festa();
+}
+function pintaMarcador() {
+  var m = $("marcador");
+  if (!dos) { m.style.display = "none"; return; }
+  var h = "", k, qui;
+  for (k = 0; k < 2; k++) {
+    qui = k === 0 ? dos.a : dos.b;
+    h += '<span class="' + (dos.torn === k ? 'torn' : '') + '" style="' + (dos.torn === k ? 'background:' + COLOR_J[k] : '') + '">' +
+      jug[qui].nom + ' ' + dos.punts[k] + '<img src="' + rImg("ic_estrella") + '"></span>';
+  }
+  m.innerHTML = h;
+  m.style.display = "block";
+}
+// Comença una ronda: en mode 2 jugadors, diu de qui és el torn i després fa la pregunta
+function iniciRonda(pregunta) {
+  errorsRonda = 0;
+  bloqueig = false;
+  pintaMarcador();
+  if (dos) nomSo(nomTorn(), pregunta);
+  else if (pregunta) timerJoc = setTimeout(pregunta, 400);
+}
+function fallada(despres) { errorsRonda++; errada(despres); }
+// Ronda resolta. "abans": sons a dir abans de felicitar. "seguent": què fer després.
+function encert(seguentRonda, abans) {
+  bloqueig = true;
+  sumaEstrella();
+  if (dos && errorsRonda === 0) dos.punts[dos.torn]++;
+  pintaMarcador();
+  var nom = nomTorn();
+  seq(abans || [], function () {
+    felicitaNom(nom, function () {
+      if (!dos) { seguentRonda(); return; }
+      dos.rondes++;
+      if (dos.rondes >= RONDES) { mostraFinal(); return; }
+      dos.torn = 1 - dos.torn;
+      seguentRonda();
+    });
+  });
+}
+function mostraFinal() {
+  var pa = dos.punts[0], pb = dos.punts[1], na = jug[dos.a].nom, nb = jug[dos.b].nom, txt, dir;
+  if (pa === pb) { txt = "EMPAT!"; dir = function () { dosNoms(na, nb); }; }
+  else { var g = pa > pb ? na : nb; txt = "GUANYA " + g + "!"; dir = null; }
+  $("f-titol").innerHTML = txt;
+  $("f-punts").innerHTML = na + " " + pa + "  ·  " + nb + " " + pb;
+  var st = $("f-star"), nova = st.cloneNode(true); st.parentNode.replaceChild(nova, st);
+  mostra("s-final");
+  // Guanyador: "Guanya" + nom. Empat: felicitació + els dos noms.
+  if (dir) so("be3", dir, 3000);
+  else so("guanya", function () { nomSo(g); }, 2500, 30);
+}
+function reiniciaPartida() { if (dos) { dos.torn = 0; dos.punts = [0, 0]; dos.rondes = 0; } }
+
+// =====================================================================
+// NAVEGACIÓ
+// =====================================================================
+var JOCS = { "s-sons": 1, "s-paraules": 1, "s-num": 1, "s-soini": 1 };
+function mostra(id) {
+  var s = document.getElementsByTagName("div");
+  for (var i = 0; i < s.length; i++) { if (s[i].className === "screen") s[i].style.display = "none"; }
+  $(id).style.display = "block";
+  bloqueig = false;
+  atura();
+  clearTimeout(timerJoc);
+  $("party").style.display = "none";
+  if (!JOCS[id]) $("marcador").style.display = "none";
+}
+function tornaInici() { mostra("s-inici"); pintaInici(); }
+
+// =====================================================================
+// GRUPS DE LLETRES (com a l'escola)
+// =====================================================================
+var GRUPS = [
+  { id: "voc",  ll: "AEIOU", c: "#EF5350" },
+  { id: "mn",   ll: "MN",    c: "#AB47BC" },
+  { id: "ldr",  ll: "LDR",   c: "#42A5F5" },
+  { id: "bdg",  ll: "BDG",   c: "#26A69A" },
+  { id: "ptc",  ll: "PTC",   c: "#FFA726" },
+  { id: "sfxj", ll: "SFXJ",  c: "#EC407A" },
+  { id: "rep",  ll: "AEIOUMNLDRBGPTCSFXJ", c: "#5C6BC0", nom: "REPÀS" }
+];
+var grupActual = "voc";
+function grup() { for (var i = 0; i < GRUPS.length; i++) if (GRUPS[i].id === grupActual) return GRUPS[i]; return GRUPS[0]; }
+function lletresGrup() { return grup().ll.split(""); }
+function nomGrup(g) { return g.nom || g.ll.split("").join(" "); }
+// Lletres de la mateixa família de sons que l'escola treballa junta (sense la de REPÀS)
+function familia(l) {
+  var r = [], i;
+  for (i = 0; i < GRUPS.length - 1; i++) if (GRUPS[i].ll.indexOf(l) >= 0) r = r.concat(GRUPS[i].ll.split(""));
+  return r;
+}
+
+function obreMenuLletres() {
+  grupActual = llegeix("grup", "voc");
+  mostra("s-mlletres");
+  $("grups").style.display = "none";
+
+  $("a-coneix").className = "btn activitat a4" + (dos ? " off" : "");
+  $("a-escriu").className = "btn activitat a4" + (dos ? " off" : "");
+}
+function obreGrups() {
+  var html = "", i, col, fila, n = GRUPS.length;
+  for (i = 0; i < n; i++) {
+    col = i % 3; fila = Math.floor(i / 3);
+    var x = i === n - 1 && n % 3 === 1 ? 362 : 52 + col * 315;
+    html += '<div class="btn grup" style="left:' + x + 'px; top:' + (115 + fila * 150) + 'px; background:' + GRUPS[i].c +
+      (GRUPS[i].id === grupActual ? '; box-shadow:0 0 0 8px #FFD600' : '') + ';" onclick="triaGrup(\'' + GRUPS[i].id + '\')">' + nomGrup(GRUPS[i]) + '</div>';
+  }
+  $("grups-llista").innerHTML = html;
+  $("grups").style.display = "block";
+}
+function triaGrup(id) { grupActual = id; desa("grup", id); obreMenuLletres(); }
+
+// =====================================================================
+// CONEIX (les lletres del grup)
+// =====================================================================
+function obreConeix() {
+  var html = "", i;
+  for (i = 0; i < LLETRES.length; i++) {
+    var c = i % 8, f = Math.floor(i / 8);
+    html += '<div class="btn cell" style="left:' + (28 + c * 124) + 'px; top:' + (120 + f * 160) + 'px; background:' + color(i) + ';" onclick="obreLletra(' + i + ')">' + LLETRES[i][0] + '</div>';
+  }
+  $("graella").innerHTML = html;
+  mostra("s-graella");
+}
+function obreLletra(i) {
+  idx = (i + LLETRES.length) % LLETRES.length;
+  var l = LLETRES[idx][0], p = escrit(LLETRES[idx][1]);
+  $("d-lletra").innerHTML = l;
+  $("d-lletra").style.color = color(idx);
+  $("d-img").src = rImg(LLETRES[idx][1]);
+  $("d-word").innerHTML = '<span style="color:' + color(idx) + '">' + p.charAt(0) + '</span>' + p.substring(1);
+  mostra("s-lletra");
+  so("lletra_" + l);
+}
+function mouLletra(d) { obreLletra(idx + d); }
+function tocaLletra() { so("lletra_" + LLETRES[idx][0]); }
+
+// =====================================================================
+// ESCRIU: traços de cada lletra (majúscula de pal), per on es comença i cap on es va.
+// Coordenades: alçada 0 (dalt) a 100 (baix). Cada traç és una llista de punts en ordre.
+// =====================================================================
+function arc(cx, cy, rx, ry, a0, a1, n) {
+  var p = [], i, t; n = n || 18;
+  for (i = 0; i <= n; i++) { t = (a0 + (a1 - a0) * i / n) * Math.PI / 180; p.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); }
+  return p;
+}
+function uneix() {
+  var r = [], i, j, a;
+  for (i = 0; i < arguments.length; i++) {
+    a = arguments[i];
+    for (j = 0; j < a.length; j++) {
+      var u = r[r.length - 1];
+      if (!u || Math.abs(u[0] - a[j][0]) > 0.5 || Math.abs(u[1] - a[j][1]) > 0.5) r.push(a[j]);
+    }
+  }
+  return r;
+}
+var TRACOS = {
+  A: [[[50, 0], [15, 100]], [[50, 0], [85, 100]], [[29, 62], [71, 62]]],
+  B: [[[20, 0], [20, 100]], uneix([[20, 0], [46, 0]], arc(46, 24, 25, 24, -90, 90), [[20, 48]]), uneix([[20, 48], [48, 48]], arc(48, 74, 29, 26, -90, 90), [[20, 100]])],
+  C: [arc(55, 50, 38, 50, -40, -320, 26)],
+  D: [[[20, 0], [20, 100]], uneix([[20, 0], [40, 0]], arc(40, 50, 42, 50, -90, 90, 22), [[20, 100]])],
+  E: [[[20, 0], [20, 100]], [[20, 0], [80, 0]], [[20, 50], [72, 50]], [[20, 100], [80, 100]]],
+  F: [[[20, 0], [20, 100]], [[20, 0], [80, 0]], [[20, 50], [72, 50]]],
+  G: [uneix(arc(55, 50, 38, 50, -40, -360, 28), [[62, 50]])],
+  H: [[[20, 0], [20, 100]], [[80, 0], [80, 100]], [[20, 50], [80, 50]]],
+  I: [[[50, 0], [50, 100]]],
+  J: [uneix([[68, 0], [68, 68]], arc(44, 68, 24, 32, 0, 180, 14))],
+  K: [[[20, 0], [20, 100]], [[78, 0], [22, 55], [80, 100]]],
+  L: [[[20, 0], [20, 100], [78, 100]]],
+  M: [[[15, 0], [15, 100]], [[15, 0], [50, 62], [85, 0], [85, 100]]],
+  N: [[[20, 0], [20, 100]], [[20, 0], [80, 100], [80, 0]]],
+  O: [arc(50, 50, 38, 50, -90, -450, 34)],
+  P: [[[20, 0], [20, 100]], uneix([[20, 0], [52, 0]], arc(52, 26, 26, 26, -90, 90), [[20, 52]])],
+  Q: [arc(50, 50, 38, 50, -90, -450, 34), [[58, 72], [88, 104]]],
+  R: [[[20, 0], [20, 100]], uneix([[20, 0], [52, 0]], arc(52, 26, 26, 26, -90, 90), [[20, 52]]), [[44, 52], [82, 100]]],
+  S: [uneix(arc(50, 25, 32, 25, -25, -270, 16), arc(50, 75, 34, 25, -90, 155, 18))],
+  T: [[[15, 0], [85, 0]], [[50, 0], [50, 100]]],
+  U: [uneix([[20, 0], [20, 62]], arc(50, 62, 30, 38, 180, 0, 18), [[80, 0]])],
+  V: [[[15, 0], [50, 100], [85, 0]]],
+  W: [[[8, 0], [28, 100], [50, 35], [72, 100], [92, 0]]],
+  X: [[[18, 0], [82, 100]], [[82, 0], [18, 100]]],
+  Y: [[[18, 0], [50, 50]], [[82, 0], [50, 50], [50, 100]]],
+  Z: [[[18, 0], [82, 0], [18, 100], [82, 100]]],
+  // Números
+  "0": [arc(50, 50, 30, 50, -90, -450, 30)],
+  "1": [[[28, 24], [56, 0], [56, 100]]],
+  "2": [uneix(arc(50, 28, 28, 28, 190, 385, 16), [[22, 100], [80, 100]])],
+  "3": [uneix(arc(48, 25, 27, 25, 200, 450, 14), arc(48, 75, 30, 25, -90, 160, 16))],
+  "4": [[[60, 0], [16, 68], [84, 68]], [[64, 36], [64, 100]]],
+  "5": [uneix([[74, 0], [30, 0], [27, 45]], arc(48, 68, 30, 32, -135, 160, 18))],
+  "6": [uneix([[68, 0], [26, 60]], arc(50, 70, 26, 30, 180, -180, 28))],
+  "7": [[[18, 0], [82, 0], [40, 100]]],
+  "8": [uneix(arc(50, 25, 25, 25, -90, -270, 10), arc(50, 75, 30, 25, -90, 270, 22), arc(50, 25, 25, 25, 90, -90, 10))],
+  "9": [uneix(arc(50, 30, 26, 30, 0, -360, 28), [[74, 100]])]
+};
+var SIMETRIQUES = "AHIMOTUVWXY08";
+var CONFUSIONS = { B: "DPR", D: "BPO", P: "BRF", R: "BPK", M: "NW", N: "MHZ", E: "FL", F: "EPT", C: "GOU", G: "COQ", O: "CQDU", Q: "OG",
+  L: "EI", T: "IFY", I: "LT", U: "JVO", J: "UI", V: "UY", K: "RX", H: "N", S: "Z", Z: "SN", X: "K", A: "",
+  "1": "74", "7": "12", "2": "7", "3": "8", "8": "3", "6": "05", "0": "6", "5": "6", "4": "91", "9": "4" };
+var ACCENTS = { "À": ["A", "g"], "È": ["E", "g"], "É": ["E", "a"], "Í": ["I", "a"], "Ï": ["I", "d"], "Ò": ["O", "g"], "Ó": ["O", "a"], "Ú": ["U", "a"], "Ü": ["U", "d"] };
+// Traços d'un caràcter (amb accent si en té). Retorna null si no en sabem (es dibuixa però no es comprova).
+function tracosDe(ch) {
+  var t = TRACOS[ch], acc = null, i, j, r = [];
+  if (!t && ACCENTS[ch]) { t = TRACOS[ACCENTS[ch][0]]; acc = ACCENTS[ch][1]; }
+  if (!t) return null;
+  for (i = 0; i < t.length; i++) { var s = []; for (j = 0; j < t[i].length; j++) s.push([t[i][j][0], t[i][j][1]]); r.push(s); }
+  if (acc === "g") r.push([[38, -24], [56, -10]]);
+  if (acc === "a") r.push([[62, -24], [44, -10]]);
+  if (acc === "d") { r.push([[36, -16], [37, -14]]); r.push([[63, -16], [64, -14]]); }
+  return r;
+}
+
+// ---- Estat de l'activitat ----
+var cv = $("cv"), cx = cv.getContext("2d");
+var E = {
+  text: "A", mode: "lletra", origen: "grup", img: null, so: null,
+  model: [],        // traços del model, en coordenades de pantalla
+  dibuix: [],       // traços del nen, en coordenades de pantalla
+  esc: 1, alt: 100, intents: 0, bloc: false, guia: true, colors: "#EF5350"
+};
+var dibuixant = false;
+
+function guiaActiva() { return E.guia; }
+function clauGuia() { return E.mode === "lletra" ? "guia" : "guiaW"; }
+
+// Col·loca el text al centre i calcula els traços del model en píxels
+function preparaModel() {
+  var m = calcModel(E.text);
+  E.model = m.model; E.fonts = m.fonts; E.info = m.info; E.esc = m.esc; E.dalt = m.dalt; E.baix = m.baix; E.caselles = m.caselles;
+}
+var CENTRE_X = 512;
+function calcModel(text) {
+  var chars = text.split(""), x = 0, gap = 24, i, j, k, peces = [], minY = 0, R = { model: [], fonts: [], info: [], caselles: [] };
+  for (i = 0; i < chars.length; i++) {
+    var ch = chars[i];
+    if (ch === " ") { x += 45; continue; }
+    var tr = tracosDe(ch), mn = 1e9, mx = -1e9;
+    if (tr) {
+      for (j = 0; j < tr.length; j++) for (k = 0; k < tr[j].length; k++) { mn = Math.min(mn, tr[j][k][0]); mx = Math.max(mx, tr[j][k][0]); minY = Math.min(minY, tr[j][k][1]); }
+    } else { mn = 0; mx = 70; }
+    peces.push({ ch: ch, tr: tr, dx: x - mn, x: x, w: Math.max(mx - mn, 4) });
+    x += Math.max(mx - mn, 4) + gap;
+  }
+  var ample = x - gap, alcada = 100 - minY;
+  var esc = Math.min(2.9, 880 / Math.max(ample, 1), 280 / alcada);
+  var ox = CENTRE_X - ample * esc / 2, oy = 282 - (100 + minY) * esc / 2;
+  R.esc = esc;
+  for (i = 0; i < peces.length; i++) {
+    var pc = peces[i], cas = { ch: pc.ch, x0: ox + (pc.x - gap * 0.45) * esc, x1: ox + (pc.x + pc.w + gap * 0.45) * esc, model: [] };
+    R.caselles.push(cas);
+    if (!pc.tr) { R.fonts.push({ ch: pc.ch, x: ox + (pc.dx + 35) * esc, y: oy + 50 * esc }); continue; }
+    for (j = 0; j < pc.tr.length; j++) {
+      var s = [];
+      for (k = 0; k < pc.tr[j].length; k++) s.push([ox + (pc.tr[j][k][0] + pc.dx) * esc, oy + pc.tr[j][k][1] * esc]);
+      R.model.push(s);
+      cas.model.push(s);
+      R.info.push({ k: j, n: pc.tr.length });   // número de traç dins de la seva lletra
+    }
+  }
+  R.dalt = oy; R.baix = oy + 100 * esc;
+  return R;
+}
+
+function fletxa(x, y, ang, mida, col) {
+  cx.save(); cx.translate(x, y); cx.rotate(ang);
+  cx.fillStyle = col; cx.beginPath();
+  cx.moveTo(mida, 0); cx.lineTo(-mida * 0.7, -mida * 0.7); cx.lineTo(-mida * 0.7, mida * 0.7); cx.closePath(); cx.fill();
+  cx.restore();
+}
+function puntA(s, f) {   // punt a la fracció f de la longitud d'un traç, i la direcció
+  var L = 0, i, seg = [];
+  for (i = 1; i < s.length; i++) { var d = Math.sqrt(Math.pow(s[i][0] - s[i - 1][0], 2) + Math.pow(s[i][1] - s[i - 1][1], 2)); seg.push(d); L += d; }
+  var obj = L * f, acc = 0;
+  for (i = 1; i < s.length; i++) {
+    if (acc + seg[i - 1] >= obj || i === s.length - 1) {
+      var r = seg[i - 1] ? (obj - acc) / seg[i - 1] : 0;
+      return { x: s[i - 1][0] + (s[i][0] - s[i - 1][0]) * r, y: s[i - 1][1] + (s[i][1] - s[i - 1][1]) * r, a: Math.atan2(s[i][1] - s[i - 1][1], s[i][0] - s[i - 1][0]) };
+    }
+    acc += seg[i - 1];
+  }
+  return { x: s[0][0], y: s[0][1], a: 0 };
+}
+function tracaLinia(s, col, gruix) {
+  if (s.length < 2) return;
+  cx.strokeStyle = col; cx.lineWidth = gruix; cx.lineCap = "round"; cx.lineJoin = "round";
+  cx.beginPath(); cx.moveTo(s[0][0], s[0][1]);
+  for (var i = 1; i < s.length; i++) cx.lineTo(s[i][0], s[i][1]);
+  cx.stroke();
+}
+function gruixNen() { return Math.max(12, Math.round(E.esc * 8)); }
+function pintaFons() {
+  var i, k;
+  cx.fillStyle = "#FFF8E7"; cx.fillRect(0, 0, 1024, 600);
+  // pautes (com a la llibreta)
+  cx.strokeStyle = "#E8DCC0"; cx.lineWidth = 2;
+  cx.beginPath(); cx.moveTo(60, E.dalt); cx.lineTo(964, E.dalt); cx.moveTo(60, E.baix); cx.lineTo(964, E.baix); cx.stroke();
+  if (guiaActiva()) {
+    var g = Math.max(16, Math.round(E.esc * 13));
+    for (i = 0; i < E.model.length; i++) tracaLinia(E.model[i], "#E3E3E3", g);
+    for (i = 0; i < E.fonts.length; i++) {
+      cx.fillStyle = "#E3E3E3"; cx.font = "bold " + Math.round(100 * E.esc) + "px Arial, sans-serif";
+      cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(E.fonts[i].ch, E.fonts[i].x, E.fonts[i].y);
+    }
+    // fletxes de direcció i punts d'inici numerats
+    var m = Math.max(10, Math.round(E.esc * 7));
+    for (i = 0; i < E.model.length; i++) {
+      var s = E.model[i], llarg = Math.abs(s[s.length - 1][0] - s[0][0]) + Math.abs(s[s.length - 1][1] - s[0][1]);
+      if (s.length > 2 || llarg > 12 * E.esc) {
+        var p1 = puntA(s, 0.45); fletxa(p1.x, p1.y, p1.a, m, "#90A4AE");
+      }
+    }
+    // punt d'inici de cada traç: verd el primer de cada lletra, taronja els altres (numerats dins de la lletra)
+    for (i = E.model.length - 1; i >= 0; i--) {
+      var a = E.model[i][0], r = Math.max(13, Math.round(E.esc * 6.5)), inf = E.info[i];
+      // si dos traços comencen al mateix lloc, el segon es desplaça una mica perquè es vegin tots dos
+      var desp = 0;
+      for (var q = 0; q < i; q++) if (Math.abs(E.model[q][0][0] - a[0]) + Math.abs(E.model[q][0][1] - a[1]) < r) desp += r * 1.6;
+      var ax = a[0] + desp, ay = a[1];
+      cx.fillStyle = inf.k === 0 ? "#43A047" : "#FB8C00";
+      cx.beginPath(); cx.arc(ax, ay, r, 0, Math.PI * 2); cx.fill();
+      if (inf.n > 1) {
+        cx.fillStyle = "#FFF"; cx.font = "bold " + Math.round(r * 1.3) + "px Arial, sans-serif";
+        cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(String(inf.k + 1), ax, ay + 1);
+      }
+    }
+  }
+  if (E.mode !== "lletra" && (!guiaActiva() || E.malament >= 0)) {     // caselles (sense guia) o la lletra a revisar (amb guia)
+    for (i = 0; i < E.caselles.length; i++) {
+      if (guiaActiva() && E.malament !== i) continue;
+      var cs = E.caselles[i], marca = E.malament === i;
+      cx.strokeStyle = marca ? "#E53935" : "#BDBDBD"; cx.lineWidth = marca ? 6 : 3;
+      if (cx.setLineDash) cx.setLineDash([12, 10]);
+      cx.strokeRect(cs.x0 + 4, E.dalt - 18, cs.x1 - cs.x0 - 8, E.baix - E.dalt + 36);
+      if (cx.setLineDash) cx.setLineDash([]);
+    }
+  }
+  for (k = 0; k < E.dibuix.length; k++) tracaLinia(E.dibuix[k], E.colors, gruixNen());
+}
+
+// ---- Obrir l'activitat ----
+function obreEscriu(cfg) {
+  CENTRE_X = cfg.origen === "num" ? 650 : 512;
+  E.text = cfg.text; E.mode = cfg.mode; E.origen = cfg.origen; E.img = cfg.img || null; E.so = cfg.so || null;
+  E.colors = cfg.color || "#EF5350";
+  E.guia = cfg.guia !== undefined ? cfg.guia : llegeix(E.mode === "lletra" ? "guia" : "guiaW", "1") === "1";
+  E.dibuix = []; E.intents = 0; E.bloc = false; E.malament = -1;
+  mostra("s-escriu");
+  $("e-msg").style.display = "none";
+  $("e-img").src = rImg(E.img || "ic_persona");
+  // SO INICIAL: dibuix gran (és tota la pista) i sense botó de demostració (donaria la resposta)
+  var si = E.origen === "soini";
+  $("e-img").style.width = $("e-img").style.height = si ? "180px" : "96px";
+  $("e-img").style.left = si ? "30px" : "125px";
+  $("e-img").style.top = si ? "160px" : "6px";
+  $("e-so").style.left = si ? "77px" : "228px";
+  $("e-so").style.top = si ? "350px" : "12px";
+  var nu = E.origen === "num";
+  $("e-mira").style.display = (si || nu) ? "none" : "block";
+  $("e-so").style.display = (E.so || E.mode === "nom" || nu) ? "block" : "none";
+  $("e-guia").style.display = (si || nu) ? "none" : "block";
+  $("e-img").style.display = nu ? "none" : "block";
+  if (nu) { $("e-so").style.left = "150px"; $("e-so").style.top = jocN === "escolta" ? "240px" : (jocN === "compta" ? "415px" : "330px"); }
+  $("e-num").style.display = nu ? "block" : "none";
+  if (nu) $("e-num").innerHTML = panellNum();
+  pintaBotoGuia();
+  preparaModel();
+  pintaFons();
+  pintaXips();
+  if ((E.mode === "lletra" && !E.guia) || E.mode === "paraula" || E.mode === "nom") timerJoc = setTimeout(tocaEscriu, 400);
+
+}
+function escriuLletra(l, origen) {
+  var p = posLletra(l);
+  idx = p;
+  obreEscriu({ text: l, mode: "lletra", origen: origen, img: LLETRES[p][1], so: "lletra_" + l, color: color(p) });
+}
+function totes() { return LLETRES.map(function (x) { return x[0]; }); }
+function obreEscriuGrup() {
+  var ll = totes();
+  escriuLletra(llegeix("guia", "1") === "0" ? ll[aleatori(ll.length)] : ll[0], "grup");
+}
+function pintaBotoGuia() {
+  var b = $("e-guia");
+  b.innerHTML = E.guia ? "GUIA: SÍ" : "GUIA: NO";
+  b.className = "btn mode" + (E.guia ? " on" : "");
+}
+function canviaGuia() {
+  E.guia = !E.guia; desa(clauGuia(), E.guia ? "1" : "0");
+  pintaBotoGuia();
+  if (!E.guia && E.mode === "lletra" && E.origen === "grup") { seguentLletra(); return; }   // sense guia: dictat d'una lletra a l'atzar
+  E.dibuix = []; E.intents = 0; pintaFons(); pintaXips();
+}
+// Abecedari a sota per triar lletra (amb guia). Sense guia (dictat) no es mostra: seria donar la resposta.
+function pintaXips() {
+  var h = "";
+  if (E.origen === "soini") h =
+    '<div class="btn mode" style="left:530px;" onclick="modeSoini(\'toca\')">TOCA</div>' +
+    '<div class="btn mode on" style="left:715px;">ESCRIU</div>' +
+    '<div style="position:absolute; left:40px; top:515px; width:560px; font-size:30px; color:#26A69A; text-align:center;">AMB QUINA LLETRA COMENÇA?</div>' +
+    '<div class="icon" style="left:640px; top:490px; background:#AB47BC;" onclick="seguentSoini()"><img src="' + rImg("ic_endavant") + '"></div>';
+  if (E.origen === "paraules") h =
+    '<div class="btn mode" style="left:200px; top:500px; width:230px; height:76px; line-height:76px; font-size:26px;" onclick="repassaNom()">EL MEU NOM</div>' +
+    '<div class="btn mode" style="left:450px; top:500px; width:150px; height:76px; line-height:76px; font-size:28px;" onclick="selectorParaula(\'repassa\')">TRIA</div>' +
+    '<div class="icon" style="left:620px; top:490px; background:#AB47BC;" onclick="repassaAtzar()"><img src="' + rImg("ic_endavant") + '"></div>';
+  if (E.origen === "num") {
+    var nv = [5, 10, 20];
+    for (var q = 0; q < 3; q++) h += '<div class="btn mode' + (nivellN === nv[q] ? ' on' : '') + '" style="left:' + (125 + q * 132) + 'px; width:122px; font-size:22px;" onclick="nivellN=' + nv[q] + '; desa(\'nivellN\',\'' + nv[q] + '\'); escriuN()">FINS A ' + nv[q] + '</div>';
+    h += '<div class="btn mode" style="left:530px;" onclick="modeNum(\'toca\')">TOCA</div>' +
+      '<div class="btn mode on" style="left:715px;">ESCRIU</div>' +
+      '<div style="position:absolute; left:20px; top:515px; width:600px; font-size:30px; color:#7B1FA2; text-align:center;">' + PREG_N[jocN] + '</div>' +
+      '<div class="icon" style="left:640px; top:490px; background:#AB47BC;" onclick="escriuN()"><img src="' + rImg("ic_endavant") + '"></div>';
+  }
+  if (E.mode === "lletra" && E.origen === "grup") {
+    if (E.guia) {
+      var ll = totes(), i, perFila = 12, w = 76, x0 = Math.round((1024 - perFila * (w + 6)) / 2);
+      for (i = 0; i < ll.length; i++) {
+        var c = i % perFila, f = Math.floor(i / perFila);
+        h += '<div class="btn xip' + (ll[i] === E.text ? ' on' : '') + '" style="left:' + (x0 + c * (w + 6)) + 'px; top:' + (464 + f * 68) + 'px; background:' + color(i) + ';" onclick="escriuLletra(\'' + ll[i] + '\', \'grup\')">' + ll[i] + '</div>';
+      }
+    } else {
+      h = '<div class="icon" style="left:467px; top:490px; background:#AB47BC;" onclick="seguentLletra()"><img src="' + rImg("ic_endavant") + '"></div>';
+    }
+  }
+  $("e-xips").innerHTML = h;
+  // amb l'abecedari a sota, el botó de comprovar puja al costat de la lletra
+  var abc = E.mode === "lletra" && E.origen === "grup" && E.guia;
+  $("e-ok").style.top = abc ? "240px" : "490px";
+}
+function seguentLletra() {
+  var ll = totes(), l = E.text, n;
+  if (E.guia) { for (var i = 0; i < ll.length; i++) if (ll[i] === l) n = ll[(i + 1) % ll.length]; }
+  else { do { n = ll[aleatori(ll.length)]; } while (n === l); }
+  escriuLletra(n || ll[0], "grup");
+}
+function tornaEscriu() {
+  if (E.origen === "num") { obreNumeros(); return; }
+  if (E.origen === "soini") { obreMenuLletres(); return; }
+  if (E.origen === "lletra") obreLletra(idx);
+  else if (E.origen === "paraules") obreMenuParaules();
+  else obreMenuLletres();
+}
+// Sons purs de cada lletra ("mmm", "sss"...). Quan estiguin gravats (so_X.mp3) s'afegeixen aquí.
+var SONS_PURS = {};
+(function () { var t = "ABCDEFGHIJKLMNOPQRSTUVXZ"; for (var i = 0; i < t.length; i++) SONS_PURS[t.charAt(i)] = 1; })();
+function tocaEscriu() {
+  if (E.origen === "num") { tocaN(); return; }
+  if (E.mode === "nom") { nomSo(E.text); return; }
+  if (E.origen === "soini") { diguesSoini(); return; }
+  if (E.mode === "paraula" && E.origen !== "soini") {
+    // dictat: primer lletra per lletra (si tenim el so gravat) i després la paraula
+    var llista = [], ll = E.text.split(""), i, totes = true;
+    for (i = 0; i < ll.length; i++) { if (SONS_PURS[base(ll[i])]) llista.push("so_" + base(ll[i])); else totes = false; }
+    if (totes && llista.length) { llista.push(E.so); seqPausa(llista, 300); return; }
+  }
+  if (E.so) so(E.so);
+}
+// Com seq(), però amb una pausa entre so i so
+function seqPausa(llista, pausa, despres) {
+  if (!llista.length) { if (despres) despres(); return; }
+  so(llista[0], function () { timerJoc = setTimeout(function () { seqPausa(llista.slice(1), pausa, despres); }, pausa); }, 2500);
+}
+function esborraEscriu() { if (E.bloc) return; E.dibuix = []; $("e-msg").style.display = "none"; pintaFons(); }
+
+// ---- Dibuix amb el dit ----
+function punt(e) {
+  var t = (e.touches && e.touches.length) ? e.touches[0] : e;
+  var r = cv.getBoundingClientRect();
+  return [(t.clientX - r.left) / escala, (t.clientY - r.top) / escala];
+}
+function comenca(e) {
+  e.preventDefault();
+  if (E.bloc) return;
+  $("e-msg").style.display = "none"; clearTimeout(timerJoc);
+  dibuixant = true; E.dibuix.push([punt(e)]);
+}
+function mou(e) {
+  if (!dibuixant) return;
+  e.preventDefault();
+  var s = E.dibuix[E.dibuix.length - 1], p = punt(e), u = s[s.length - 1];
+  if (Math.abs(p[0] - u[0]) + Math.abs(p[1] - u[1]) < 2) return;
+  s.push(p);
+  tracaLinia([u, p], E.colors, gruixNen());
+}
+function acabaTraz() { dibuixant = false; }
+cv.addEventListener("touchstart", comenca, false);
+cv.addEventListener("touchmove", mou, false);
+cv.addEventListener("touchend", acabaTraz, false);
+cv.addEventListener("mousedown", comenca, false);
+cv.addEventListener("mousemove", mou, false);
+cv.addEventListener("mouseup", acabaTraz, false);
+
+// ---- "Mira com es fa": la lletra es dibuixa sola, traç a traç ----
+function miraCom(despres) {
+  if (E.bloc) return;
+  E.bloc = true; E.dibuix = [];
+  pintaFons();
+  var k = 0, f = 0, PAS = 0.035;
+  function pas() {
+    if ($("s-escriu").style.display !== "block") { E.bloc = false; return; }
+    if (k >= E.model.length) { E.bloc = false; timerJoc = setTimeout(function () { pintaFons(); if (despres) despres(); }, 700); return; }
+    var s = E.model[k], a = puntA(s, f), b = puntA(s, Math.min(1, f + PAS));
+    var tros = [[a.x, a.y]], L = 0, i;
+    // afegeix els vèrtexs intermedis perquè les corbes quedin bé
+    tros = trosTrac(s, f, Math.min(1, f + PAS));
+    tracaLinia(tros, "#26A69A", gruixNen());
+    f += PAS;
+    if (f >= 1) { k++; f = 0; timerJoc = setTimeout(pas, 250); } else timerJoc = setTimeout(pas, 16);
+  }
+  pas();
+}
+function trosTrac(s, f0, f1) {
+  var r = [], n = 6, i;
+  for (i = 0; i <= n; i++) { var p = puntA(s, f0 + (f1 - f0) * i / n); r.push([p.x, p.y]); }
+  return r;
+}
+
+// ---- Comprovació ----
+function mostreja(s, pas) {      // punts cada "pas" píxels al llarg del traç, amb la fracció t
+  var r = [], L = 0, i, seg = [];
+  for (i = 1; i < s.length; i++) { var d = Math.sqrt(Math.pow(s[i][0] - s[i - 1][0], 2) + Math.pow(s[i][1] - s[i - 1][1], 2)); seg.push(d); L += d; }
+  if (L < 1) return [{ x: s[0][0], y: s[0][1], t: 0 }];
+  var n = Math.max(2, Math.ceil(L / pas));
+  for (i = 0; i <= n; i++) { var p = puntA(s, i / n); r.push({ x: p.x, y: p.y, t: i / n }); }
+  return r;
+}
+function distMin(p, llista) {
+  var m = 1e9, i, d;
+  for (i = 0; i < llista.length; i++) { d = Math.pow(p.x - llista[i].x, 2) + Math.pow(p.y - llista[i].y, 2); if (d < m) m = d; }
+  return Math.sqrt(m);
+}
+function caixa(punts) {
+  var b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+  for (var i = 0; i < punts.length; i++) { b.x0 = Math.min(b.x0, punts[i].x); b.y0 = Math.min(b.y0, punts[i].y); b.x1 = Math.max(b.x1, punts[i].x); b.y1 = Math.max(b.y1, punts[i].y); }
+  return b;
+}
+function avalua(model, nen, tol) {
+  var M = [], C = [], i, j, cob = 0, pre = 0;
+  for (i = 0; i < model.length; i++) M = M.concat(mostreja(model[i], tol / 4));
+  for (i = 0; i < nen.length; i++) C = C.concat(nen[i]);
+  if (!C.length) return { cob: 0, pre: 0 };
+  for (i = 0; i < M.length; i++) if (distMin(M[i], C) < tol) cob++;
+  for (j = 0; j < C.length; j++) if (distMin(C[j], M) < tol * 1.25) pre++;
+  return { cob: cob / M.length, pre: pre / C.length };
+}
+// Mira si cada traç del model s'ha fet en el sentit correcte
+// nomesCorbes: només els traços corbs o de diversos trams (la panxa de la P, la S...); les rectes soles no
+function sentitDolent(model, nen, tol, nomesCorbes) {
+  for (var k = 0; k < model.length; k++) {
+    var s = model[k];
+    if (nomesCorbes && s.length <= 2) continue;
+    var Ms = mostreja(s, tol / 4);
+    var llarg = 0; for (var q = 1; q < s.length; q++) llarg += Math.abs(s[q][0] - s[q - 1][0]) + Math.abs(s[q][1] - s[q - 1][1]);
+    if (llarg < tol * 1.5) continue;
+    var tancat = Math.abs(s[0][0] - s[s.length - 1][0]) + Math.abs(s[0][1] - s[s.length - 1][1]) < tol * 0.6;
+    // traç del nen que més s'hi assembla
+    var millor = null, mPunts = 0;
+    for (var j = 0; j < nen.length; j++) {
+      var dins = [];
+      for (var i = 0; i < nen[j].length; i++) if (distMin(nen[j][i], Ms) < tol) dins.push(nen[j][i]);
+      if (dins.length > mPunts) { mPunts = dins.length; millor = dins; }
+    }
+    if (!millor || millor.length < 6) continue;
+    if (tancat) {   // cercle (O): comprova el gir (al revés de les agulles del rellotge)
+      var am = 0, an = 0, cxm = 0, cym = 0;
+      for (i = 0; i < Ms.length; i++) { cxm += Ms[i].x; cym += Ms[i].y; } cxm /= Ms.length; cym /= Ms.length;
+      for (i = 1; i < Ms.length; i++) am += (Ms[i - 1].x - cxm) * (Ms[i].y - cym) - (Ms[i].x - cxm) * (Ms[i - 1].y - cym);
+      for (i = 1; i < millor.length; i++) an += (millor[i - 1].x - cxm) * (millor[i].y - cym) - (millor[i].x - cxm) * (millor[i - 1].y - cym);
+      if (am * an < 0 && Math.abs(an) > Math.abs(am) * 0.3) return k;
+      continue;
+    }
+    // la fracció t (0 = inici, 1 = final) del model per a cada punt del nen
+    var ts = [];
+    for (i = 0; i < millor.length; i++) {
+      var dm = 1e9, tm = 0;
+      for (var z = 0; z < Ms.length; z++) { var dd = Math.pow(millor[i].x - Ms[z].x, 2) + Math.pow(millor[i].y - Ms[z].y, 2); if (dd < dm) { dm = dd; tm = Ms[z].t; } }
+      ts.push(tm);
+    }
+    var q4 = Math.max(1, Math.floor(ts.length / 4)), ini = 0, fin = 0;
+    for (i = 0; i < q4; i++) { ini += ts[i]; fin += ts[ts.length - 1 - i]; }
+    ini /= q4; fin /= q4;
+    if (ini > fin + 0.2) return k;
+  }
+  return -1;
+}
+// Prepara els punts del nen: sense guia, l'escala i la posició no importen (ajustem a la mida del model)
+function puntsNen(normalitza, model, tracos) {
+  model = model || E.model;
+  var D = tracos || E.dibuix, C = [], i, j;
+  for (i = 0; i < D.length; i++) { var s = []; for (j = 0; j < D[i].length; j++) s.push({ x: D[i][j][0], y: D[i][j][1] }); if (s.length > 1) C.push(s); }
+  if (!normalitza || !C.length) return C;
+  var tots = []; for (i = 0; i < C.length; i++) tots = tots.concat(C[i]);
+  var M = []; for (i = 0; i < model.length; i++) M = M.concat(mostreja(model[i], 6));
+  var bc = caixa(tots), bm = caixa(M);
+  var hc = bc.y1 - bc.y0, wc = bc.x1 - bc.x0, hm = bm.y1 - bm.y0, wm = bm.x1 - bm.x0;
+  var f = (hm >= wm * 0.6 && hc > 5) ? hm / hc : (wc > 5 ? wm / wc : 1);
+  var mx = (bm.x0 + bm.x1) / 2, my = (bm.y0 + bm.y1) / 2, ccx = (bc.x0 + bc.x1) / 2, ccy = (bc.y0 + bc.y1) / 2;
+  for (i = 0; i < C.length; i++) for (j = 0; j < C[i].length; j++) { C[i][j] = { x: mx + (C[i][j].x - ccx) * f, y: my + (C[i][j].y - ccy) * f }; }
+  return C;
+}
+function mirall(model) {
+  var M = [], i, j; for (i = 0; i < model.length; i++) M = M.concat(mostreja(model[i], 6));
+  var b = caixa(M), c = (b.x0 + b.x1) / 2, r = [];
+  for (i = 0; i < model.length; i++) { var s = []; for (j = 0; j < model[i].length; j++) s.push([2 * c - model[i][j][0], model[i][j][1]]); r.push(s); }
+  return r;
+}
+// Distància mitjana entre el dibuix i el model (en les dues direccions)
+function distMitjana(model, nen) {
+  var M = [], C = [], i, s = 0, t = 0;
+  for (i = 0; i < model.length; i++) M = M.concat(mostreja(model[i], 8));
+  for (i = 0; i < nen.length; i++) C = C.concat(nen[i]);
+  if (!C.length) return 1e9;
+  for (i = 0; i < M.length; i++) s += distMin(M[i], C);
+  for (i = 0; i < C.length; i++) t += distMin(C[i], M);
+  return s / M.length + t / C.length;
+}
+var TOL = 13, COB = 0.88, PRE = 0.85;      // amb guia
+var TOL2 = 15, COB2 = 0.84, PRE2 = 0.8;    // sense guia (a mà alçada tremola més)
+var MIG_B = 0.3, MIG_D = 0.12;              // traç al mig: per sobre de 0,3 és una B; per sota de 0,12, una D
+// "Cintura" de la lletra: com d'endins arriba el traç al mig comparat amb dalt i baix.
+// La B té cintura (dues panxes, valor baix); la D no (una sola panxa, valor prop d'1).
+function cintura(C) {
+  var tots = [], i, k; for (i = 0; i < C.length; i++) tots = tots.concat(C[i]);
+  // afegeix punts intermedis perquè els trams llargs també comptin
+  var dens = [];
+  for (i = 0; i < C.length; i++) for (k = 1; k < C[i].length; k++) {
+    var a = C[i][k - 1], c = C[i][k], n = Math.max(1, Math.ceil((Math.abs(c.x - a.x) + Math.abs(c.y - a.y)) / 4));
+    for (var t = 0; t < n; t++) dens.push({ x: a.x + (c.x - a.x) * t / n, y: a.y + (c.y - a.y) * t / n });
+  }
+  var b = caixa(tots), h = b.y1 - b.y0;
+  if (h < 10 || b.x1 - b.x0 < 5) return 1;
+  // perfil: el punt més a la dreta a cada franja d'alçada
+  var NB = 20, perf = [];
+  for (i = 0; i < NB; i++) perf.push(b.x0);
+  for (i = 0; i < dens.length; i++) { var f = Math.min(NB - 1, Math.floor((dens[i].y - b.y0) / h * NB)); if (dens[i].x > perf[f]) perf[f] = dens[i].x; }
+  var dalt = -1e9, baix = -1e9, mig = 1e9;
+  for (i = 2; i <= 7; i++) dalt = Math.max(dalt, perf[i]);      // 10%-40%
+  for (i = 12; i <= 17; i++) baix = Math.max(baix, perf[i]);    // 60%-90%
+  for (i = 8; i <= 11; i++) mig = Math.min(mig, perf[i]);       // 40%-60%: el punt més estret
+  var ref = Math.min(dalt, baix) - b.x0;
+  return ref > 1 ? (mig - b.x0) / ref : 1;
+}
+// Avalua una lletra (o una paraula repassada amb guia): forma, mirall, lletra confosa i sentit dels traços
+// suau = dins d'una paraula: lletres més petites i el dit no és més precís, per tant més marge,
+// i no es comprova el sentit dels traços (això es treballa amb les lletres soles a ESCRIU).
+// Maneres alternatives d'escriure alguns números (el 7 amb ratlleta, el 4 tancat, l'1 sense ganxo)
+var VARIANTS = {
+  "7": [[[[18, 0], [82, 0], [40, 100]], [[34, 52], [76, 52]]]],
+  "4": [[[[64, 0], [16, 68], [84, 68]], [[64, 0], [64, 100]]]],
+  "1": [[[[50, 0], [50, 100]]], [[[38, 16], [56, 0], [56, 100]]], [uneix(arc(30, 30, 26, 30, -45, 0, 4), [[56, 0], [56, 100]])],
+        [[[14, 52], [56, 0]], [[60, 0], [58, 100]]], [[[20, 72], [52, 0]], [[60, 0], [56, 100]]]],   // ganxo llarg (com el fan a classe)
+  "6": [[uneix(arc(80, 55, 50, 55, -105, -180, 10), arc(52, 70, 22, 28, 180, -180, 28))], [uneix([[64, 0], [30, 40]], arc(50, 66, 24, 34, 200, -160, 28))]],
+  "9": [[uneix(arc(48, 28, 26, 28, 0, -360, 28), [[74, 28], [74, 100]])]]
+};
+var MARGE_XIFRA = 0.75;
+// Quants "forats" (zones tancades) té el dibuix: 0 en 1,2,3,5,7; 1 en 0,6,9 (i el 4 tancat); 2 en el 8
+var FORATS = { "0": [1], "1": [0], "2": [0], "3": [0], "4": [0, 1], "5": [0], "6": [1], "7": [0], "8": [2], "9": [1] };
+// On és (0 esquerra - 1 dreta) la tinta de la part de baix del dibuix
+function peuDreta(tracos) {
+  var i, j, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, s = 0, n = 0;
+  for (i = 0; i < tracos.length; i++) for (j = 0; j < tracos[i].length; j++) { var p = tracos[i][j]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  if (x1 - x0 < 5) return 1;
+  for (i = 0; i < tracos.length; i++) for (j = 0; j < tracos[i].length; j++) { var q = tracos[i][j]; if ((q[1] - y0) / (y1 - y0 || 1) > 0.82) { s += (q[0] - x0) / (x1 - x0); n++; } }
+  return n ? s / n : 0.5;
+}
+var INFO_FORATS = [];
+function compteForats(tracos) {
+  var N = 32, i, j, k, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (i = 0; i < tracos.length; i++) for (j = 0; j < tracos[i].length; j++) {
+    var p = tracos[i][j]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+  }
+  var m = Math.max(x1 - x0, y1 - y0, 1), f = (N - 6) / m, ox = (N - (x1 - x0) * f) / 2, oy = (N - (y1 - y0) * f) / 2;
+  var g = []; for (i = 0; i < N * N; i++) g.push(0);
+  function marca(x, y) { for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var a = Math.round(x) + dx, b = Math.round(y) + dy; if (a >= 0 && b >= 0 && a < N && b < N) g[b * N + a] = 1; } }
+  for (i = 0; i < tracos.length; i++) for (j = 1; j < tracos[i].length; j++) {
+    var A = tracos[i][j - 1], B = tracos[i][j], ax = ox + (A[0] - x0) * f, ay = oy + (A[1] - y0) * f, bx = ox + (B[0] - x0) * f, by = oy + (B[1] - y0) * f;
+    var n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2));
+    for (k = 0; k <= n; k++) marca(ax + (bx - ax) * k / n, ay + (by - ay) * k / n);
+  }
+  // omple des de fora; el que queda buit i no s'ha omplert són forats
+  function omple(s, val) {
+    var pila = [s], mida = 0;
+    while (pila.length) { var c = pila.pop(); if (g[c] !== 0) continue; g[c] = val; mida++;
+      var cx = c % N, cy = (c - cx) / N;
+      if (cx > 0) pila.push(c - 1); if (cx < N - 1) pila.push(c + 1); if (cy > 0) pila.push(c - N); if (cy < N - 1) pila.push(c + N); }
+    return mida;
+  }
+  for (i = 0; i < N; i++) { omple(i, 2); omple((N - 1) * N + i, 2); omple(i * N, 2); omple(i * N + N - 1, 2); }
+  // cada forat: on és el seu centre (0 dalt - 1 baix) i quina alçada té, relatius al dibuix
+  var forats = 0, top = oy, alt = Math.max((y1 - y0) * f, 1), v = 3;
+  INFO_FORATS = [];
+  for (i = 0; i < N * N; i++) if (g[i] === 0) {
+    v++;
+    if (omple(i, v) >= 4) {
+      var fy0 = N, fy1 = 0;
+      for (k = 0; k < N * N; k++) if (g[k] === v) { var yy = (k - k % N) / N; fy0 = Math.min(fy0, yy); fy1 = Math.max(fy1, yy); }
+      INFO_FORATS.push({ cy: ((fy0 + fy1) / 2 - top) / alt, h: (fy1 - fy0 + 1) / alt });
+      forats++;
+    }
+  }
+  return forats;
+}   // l'altre número s'hi ha d'assemblar clarament més per rebutjar-lo
+function modelsDe(ch) {
+  var l = [calcModel(ch).model], v = VARIANTS[ch] || [], i, o = TRACOS[ch];
+  for (i = 0; i < v.length; i++) { TRACOS[ch] = v[i]; l.push(calcModel(ch).model); }
+  TRACOS[ch] = o;
+  return l;
+}
+// Números: es compara el traç amb els deu números (i les seves variants) i guanya el que s'hi assembla més.
+function avaluaXifra(text, model, tracosNen, normal) {
+  var tol = Math.max(22, (normal ? TOL2 : TOL) * E.esc);
+  var C = puntsNen(normal, model, tracosNen);
+  var tot = 0, i, d, j;
+  for (i = 0; i < C.length; i++) tot += C[i].length;
+  if (tot < 8) return { ok: false, motiu: "buit" };
+  var dist = {}, millorModel = null, millorC = null;
+  for (d = 0; d <= 9; d++) {
+    var ms = modelsDe(String(d));
+    for (j = 0; j < ms.length; j++) {
+      var Co = puntsNen(normal, ms[j], tracosNen), dd = distMitjana(ms[j], Co);
+      if (dist[d] === undefined || dd < dist[d]) {
+        dist[d] = dd;
+        if (String(d) === text) { millorModel = ms[j]; millorC = Co; }
+      }
+    }
+  }
+  // Només competeixen els números amb els mateixos forats que el dibuix (un 1 no pot ser un 9, que té rodona).
+  // Si el número esperat no té els forats que toca, ha de ser clarament el que més s'assembla.
+  var nf = Math.min(compteForats(tracosNen), 2), marge = FORATS[text].indexOf(nf) >= 0 ? MARGE_XIFRA : 1;
+  // 1 amb ganxo llarg o 4? Al 4 la ratlla passa per la dreta del pal; a l'1 el pal és el que queda més a la dreta
+  var bx = peuDreta(tracosNen), fora = {};
+  if (bx > 0.8) fora[4] = 1;
+  if (text === "4" && bx > 0.9) return { ok: false, motiu: "altra", lletra: "1" };
+  var dObj = dist[text], altre = null;
+  // Amb una sola rodona, on és decideix: gran (0), a dalt (9), a baix (6) o petita al mig (4 tancat)
+  if (nf === 1) {
+    var fo = INFO_FORATS[0], tipus = fo.h > 0.7 ? "0" : (fo.h < 0.3 ? "490" : (fo.cy < 0.4 ? "94" : (fo.cy > 0.6 ? "6" : "490")));
+    // dins del grup, el número que no és el típic d'aquella rodona ha de ser el que més s'assembla
+    if (tipus.indexOf(text) > 0) for (j = 0; j < tipus.length; j++) if (tipus.charAt(j) !== text && dist[tipus.charAt(j)] < dObj) return { ok: false, motiu: "altra", lletra: tipus.charAt(j) };
+    if (tipus.indexOf(text) < 0) {
+      var mill = tipus.charAt(0);
+      for (j = 0; j < tipus.length; j++) if (dist[tipus.charAt(j)] < dist[mill]) mill = tipus.charAt(j);
+      return { ok: false, motiu: "altra", lletra: mill };
+    }
+  }
+  for (d = 0; d <= 9; d++) if (String(d) !== text && !fora[d] && FORATS[String(d)].indexOf(nf) >= 0 && (altre === null || dist[d] < dist[altre])) altre = d;
+  if (altre === null) for (d = 0; d <= 9; d++) if (String(d) !== text && (altre === null || dist[d] < dist[altre])) altre = d;
+  // al revés?
+  if (SIMETRIQUES.indexOf(text) < 0) {
+    var dm = distMitjana(mirall(millorModel), puntsNen(normal, mirall(millorModel), tracosNen));
+    if (dm < dObj * 0.7) return { ok: false, motiu: "mirall" };
+  }
+  if (dist[altre] < dObj * marge) return { ok: false, motiu: "altra", lletra: String(altre) };
+  var r = avalua(millorModel, millorC, tol);
+  if (!(r.cob >= COB2 - 0.04 && r.pre >= PRE2 - 0.05)) return { ok: false, motiu: "forma", r: r };
+  return { ok: true, r: r };
+}
+function avaluaLletra(text, model, tracosNen, normal, esLletra, suau) {
+  if (E.origen === "num" && /^[0-9]$/.test(text)) return avaluaXifra(text, model, tracosNen, normal);
+  var tol = suau ? Math.max(38, (normal ? TOL2 : TOL) * E.esc * 1.4) : Math.max(22, (normal ? TOL2 : TOL) * E.esc);
+  var C = puntsNen(normal, model, tracosNen);
+  var tot = 0; for (var i = 0; i < C.length; i++) tot += C[i].length;
+  if (tot < 8) return { ok: false, motiu: "buit" };
+  // En mirall? Es compara amb la lletra girada: si s'hi assembla clarament més, és que l'ha fet al revés.
+  if (esLletra && SIMETRIQUES.indexOf(text) < 0) {
+    var dn = distMitjana(model, C), dm = distMitjana(mirall(model), C);
+    if (dm < dn * 0.7 && dm < tol * 1.2) return { ok: false, motiu: "mirall" };
+  }
+  if (normal) {
+    var Mp = []; for (var z = 0; z < model.length; z++) Mp = Mp.concat(mostreja(model[z], 8));
+    var Cp = []; for (z = 0; z < C.length; z++) Cp = Cp.concat(C[z]);
+    var bm = caixa(Mp), bc = caixa(Cp), am = (bm.x1 - bm.x0 + 8) / (bm.y1 - bm.y0 + 8), ac = (bc.x1 - bc.x0 + 8) / (bc.y1 - bc.y0 + 8);
+    // massa estreta o massa ampla per ser aquesta lletra (no s'aplica a les lletres primes com la I)
+    if (am > 0.35 && (ac / am < 0.4 || ac / am > 2.5)) return { ok: false, motiu: "forma" };
+  }
+  var r = avalua(model, C, tol);
+  var forma = suau ? (r.cob >= 0.75 && r.pre >= 0.7) : (r.cob >= (normal ? COB2 : COB) && r.pre >= (normal ? PRE2 : PRE));
+  if (!forma) return { ok: false, motiu: "forma", r: r };
+  // S'assembla clarament més a una altra lletra que es confon amb aquesta? (B/D/P/R, M/N, E/F, C/G/O...)
+  if (esLletra) {
+    var dObj = distMitjana(model, C), alt = CONFUSIONS[text] || "";
+    // B i D: es distingeixen per si hi ha traç creuant el mig de la lletra (la B sí, la D no)
+    if (text === "B" || text === "D") {
+      var cm = creuaMig(C);
+      if (text === "B" && cm < MIG_D) return { ok: false, motiu: "altra", lletra: "D", cm: cm };
+      if (text === "D" && cm > MIG_B) return { ok: false, motiu: "altra", lletra: "B", cm: cm };
+      alt = alt.replace("D", "").replace("B", "");
+    }
+    // parells que només es diferencien per un tros (R/P, E/F, G/C)
+    var tc = trosConfos(text, C);
+    if (tc) return { ok: false, motiu: "altra", lletra: tc };
+    // en paraules (lletres petites, més marge) la resta de confusions es miren amb més exigència
+    var marge = suau ? 0.7 : 0.8;
+    for (var q = 0; q < alt.length; q++) {
+      var mo = calcModel(alt.charAt(q)).model, Co = puntsNen(normal, mo, tracosNen);
+      if (distMitjana(mo, Co) < dObj * marge) return { ok: false, motiu: "altra", lletra: alt.charAt(q) };
+    }
+  }
+  var k = E.origen === "num" ? -1 : sentitDolent(model, C, tol, suau);
+  if (k >= 0) return { ok: false, motiu: "sentit", trac: k };
+  return { ok: true, r: r };
+}
+// Traç que creua el mig: proporció de punts a mitja alçada que són a la zona central (ni al pal ni a la panxa).
+// La B en té (les panxes tornen al pal); la D no (al mig només hi ha el pal i la corba de la dreta).
+function creuaMig(C) {
+  var dens = [], i, k;
+  for (i = 0; i < C.length; i++) for (k = 1; k < C[i].length; k++) {
+    var a = C[i][k - 1], c = C[i][k], n = Math.max(1, Math.ceil((Math.abs(c.x - a.x) + Math.abs(c.y - a.y)) / 3));
+    for (var t = 0; t < n; t++) dens.push({ x: a.x + (c.x - a.x) * t / n, y: a.y + (c.y - a.y) * t / n });
+  }
+  var b = caixa(dens), h = b.y1 - b.y0, w = b.x1 - b.x0, banda = 0, dins = 0;
+  if (h < 10 || w < 5) return 0;
+  for (i = 0; i < dens.length; i++) {
+    var ry = (dens[i].y - b.y0) / h, rx = (dens[i].x - b.x0) / w;
+    if (ry >= 0.4 && ry <= 0.6) { banda++; if (rx >= 0.22 && rx <= 0.72) dins++; }
+  }
+  return banda ? dins / banda : 0;
+}
+// Proporció de punts dins d'una zona de la lletra (coordenades relatives 0-1 dins de la seva caixa).
+// Serveix per a parells que només es diferencien per un tros: R/P (la cama), E/F (la ratlla de baix), G/C (la ratlla del mig).
+function zona(C, x0, x1, y0, y1) {
+  var dens = [], i, k, n = 0;
+  for (i = 0; i < C.length; i++) for (k = 1; k < C[i].length; k++) {
+    var a = C[i][k - 1], c = C[i][k], m = Math.max(1, Math.ceil((Math.abs(c.x - a.x) + Math.abs(c.y - a.y)) / 3));
+    for (var t = 0; t < m; t++) dens.push({ x: a.x + (c.x - a.x) * t / m, y: a.y + (c.y - a.y) * t / m });
+  }
+  var b = caixa(dens), h = b.y1 - b.y0, w = b.x1 - b.x0;
+  if (h < 10 || w < 5) return 0;
+  for (i = 0; i < dens.length; i++) { var rx = (dens[i].x - b.x0) / w, ry = (dens[i].y - b.y0) / h; if (rx >= x0 && rx <= x1 && ry >= y0 && ry <= y1) n++; }
+  return n / dens.length;
+}
+// Parells que es distingeixen per un tros concret: [lletra que té el tros, lletra que no el té, zona, mínim per dir que hi és, màxim per dir que no hi és]
+var TROSSOS = [
+  ["R", "P", [0.45, 1, 0.68, 1], 0.06, 0.02],   // la cama de la R (abaix a la dreta)
+  ["E", "F", [0.4, 1, 0.88, 1], 0.08, 0.03],    // la ratlla de baix de la E
+  ["G", "C", [0.45, 0.95, 0.35, 0.68], 0.05, 0.02], // la ratlla del mig de la G
+  ["M", "N", [0.58, 0.82, 0.2, 0.5], 0.065, 0.02],  // la diagonal "/" de la M (la N no en té)
+  ["E", "L", [0.4, 1, 0, 0.12], 0.06, 0.02],      // la ratlla de dalt de la E
+  ["O", "C", [0.82, 1, 0.35, 0.65], 0.04, 0.01]    // el costat dret de la O (la C hi és oberta)
+];
+function trosConfos(text, C) {
+  for (var i = 0; i < TROSSOS.length; i++) {
+    var t = TROSSOS[i], z = t[2], v;
+    if (text === t[0]) { v = zona(C, z[0], z[1], z[2], z[3]); if (v < t[4]) return t[1]; }   // demana R i no hi ha cama: és una P
+    if (text === t[1]) { v = zona(C, z[0], z[1], z[2], z[3]); if (v > t[3]) return t[0]; }   // demana P i hi ha cama: és una R
+  }
+  return null;
+}
+function comprova() {
+  E.malament = -1;
+  // Paraula o nom (amb guia o sense): cada lletra a la seva casella, i es comprova una per una
+  if (E.mode !== "lletra") {
+    var cas = E.caselles, per = [], i, j;
+    for (i = 0; i < cas.length; i++) per.push([]);
+    for (j = 0; j < E.dibuix.length; j++) {
+      var s = E.dibuix[j], mx = 0; for (var q = 0; q < s.length; q++) mx += s[q][0]; mx /= s.length;
+      var mill = 0, dmin = 1e9;
+      for (i = 0; i < cas.length; i++) { var c = (cas[i].x0 + cas[i].x1) / 2, d = Math.abs(mx - c); if (d < dmin) { dmin = d; mill = i; } }
+      per[mill].push(s);
+    }
+    var tot = 0; for (j = 0; j < E.dibuix.length; j++) tot += E.dibuix[j].length;
+    if (tot < 8) return { ok: false, motiu: "buit" };
+    for (i = 0; i < cas.length; i++) {
+      if (!cas[i].model.length) continue;
+      var res = per[i].length ? avaluaLletra(cas[i].ch, cas[i].model, per[i], !E.guia, true, true) : { ok: false, motiu: "falta" };
+      if (!res.ok) { res.casella = i; res.tracosCasella = per[i]; return res; }
+    }
+    return { ok: true };
+  }
+  return avaluaLletra(E.text, E.model, E.dibuix, !guiaActiva(), E.mode === "lletra");
+}
+// Avís gran a dalt. Es queda uns segons (no l'amaga l'animació); s'amaga si el nen torna a escriure.
+var timerMsg = null;
+function missatge(t, bo) {
+  var m = $("e-msg"); m.innerHTML = t; m.style.display = "block";
+  m.style.color = bo ? "#2E7D32" : "#E65100"; m.style.borderColor = bo ? "#66BB6A" : "#FFA726";
+  clearTimeout(timerMsg); timerMsg = setTimeout(function () { m.style.display = "none"; }, 3500);
+}
+// Veu de l'avís (gravada) després del so d'error
+var AVISOS = { buit: "avis_DIT", mirall: "avis_REVES", sentit: "avis_FLETXES", altra: "avis_NOES", falta: "avis_FALTA" };
+function veuAvis(motiu) { return AVISOS[motiu] ? function () { so(AVISOS[motiu]); } : null; }
+// Error en una paraula sense guia: es marca la casella en vermell i només s'esborra aquella lletra
+function errorCasella(res) {
+  // amb guia es veu quina lletra és: la diem pel nom; sense guia, per la posició
+  var n = E.origen === "num" ? "LA XIFRA " + (res.casella + 1) : (E.guia ? "LA " + E.caselles[res.casella].ch : "LA LLETRA " + (res.casella + 1)), t;
+  if (res.motiu === "falta") t = "FALTA " + n;
+  else if (res.motiu === "mirall") t = n + " ESTÀ AL REVÉS";
+  else if (res.motiu === "altra") t = n + (E.origen === "num" ? " SEMBLA UN " : " SEMBLA UNA ") + res.lletra;
+  else if (res.motiu === "sentit") t = n + ": FIXA'T EN LES FLETXES";
+  else t = "REVISA " + n;
+  E.malament = res.casella; pintaFons();
+  missatge(t, false);
+  errada(veuAvis(res.motiu));
+  timerJoc = setTimeout(function () {
+    if ($("s-escriu").style.display !== "block") return;
+    var queden = [], i, tr = res.tracosCasella || [];
+    for (i = 0; i < E.dibuix.length; i++) if (tr.indexOf(E.dibuix[i]) < 0) queden.push(E.dibuix[i]);
+    E.dibuix = queden; E.malament = -1; pintaFons();
+  }, 2000);
+}
+// Error: avís + so; als 2 segons s'esborra el dibuix sol i, si cal, s'ensenya com es fa
+function errorEscriu(text, ensenya, motiu) {
+  missatge(text, false);
+  errada(motiu ? veuAvis(motiu) : (text === "GAIREBÉ! TORNA-HI" ? function () { so("torna"); } : null));
+  timerJoc = setTimeout(function () {
+    if ($("s-escriu").style.display !== "block") return;
+    E.dibuix = []; pintaFons();
+    if (ensenya) timerJoc = setTimeout(function () { clearTimeout(timerMsg); $("e-msg").style.display = "none"; miraCom(); }, 300);
+  }, 2000);
+}
+function comprovaEscriu() {
+  if (E.bloc) return;
+  var res = comprova();
+  if (res.ok) {
+    E.bloc = true;
+    missatge("MOLT BÉ!", true);
+    sumaEstrella();
+    var nom = jug[actiu] ? jug[actiu].nom : "";
+    var acaba = function () {
+      E.bloc = false;
+      if (E.mode === "lletra" && E.origen === "grup") seguentLletra();
+      else if (E.origen === "soini") seguentSoini();
+      else if (E.origen === "paraules" && E.mode === "paraula") repassaAtzar();
+      else if (E.origen === "num") escriuN();
+      else { E.dibuix = []; E.intents = 0; pintaFons(); $("e-msg").style.display = "none"; }
+    };
+    if (E.origen === "num") { mostraSolucioN(); seq(abansN(), function () { felicitaNom(nom, function () { timerJoc = setTimeout(acaba, 300); }); }); }
+    else if (E.mode === "nom") nomSo(nom, function () { felicitaNom(nom, function () { timerJoc = setTimeout(acaba, 300); }); });
+    else if (E.mode === "paraula" && E.so) so(E.so, function () { felicitaNom(nom, function () { timerJoc = setTimeout(acaba, 300); }); }, 3000);
+    else felicitaNom(nom, function () { timerJoc = setTimeout(acaba, 300); });
+    return;
+  }
+  E.intents++;
+  if (res.motiu === "buit") { missatge("ESCRIU AMB EL DIT", false); errada(veuAvis("buit")); return; }
+  if (res.casella !== undefined) { errorCasella(res); return; }
+  if (res.motiu === "mirall") { errorEscriu("UI! L'HAS FET AL REVÉS", true, "mirall"); return; }
+  if (res.motiu === "altra") { errorEscriu((E.origen === "num" ? "AIXÒ SEMBLA UN " : "AIXÒ SEMBLA UNA ") + res.lletra + "!", true, "altra"); return; }
+  if (res.motiu === "sentit") { errorEscriu("FIXA'T EN LES FLETXES", true, "sentit"); return; }
+  errorEscriu("GAIREBÉ! TORNA-HI", E.intents >= 2);
+}
+
+// ---- Repassar paraules i el nom (dins de PARAULES) ----
+var pRecents = [];
+function atzar(llista) {
+  var p, n = 0;
+  do { p = llista[aleatori(llista.length)]; n++; } while (pRecents.indexOf(p.k) >= 0 && n < 60);
+  pRecents.push(p.k); if (pRecents.length > 20) pRecents.shift();
+  return p;
+}
+function obreRParaules() { repassaAtzar(); }
+// Paraules curtes (fins a 6 lletres) a l'atzar per escriure amb el dit
+function repassaAtzar() {
+  var l = [], i;
+  for (i = 0; i < BANC.length; i++) if (escrivible(BANC[i].t) && llargada(BANC[i].t) <= 6) l.push(BANC[i]);
+  repassaParaula(atzar(l));
+}
+function repassaParaula(p) {
+  obreEscriu({ text: p.t, mode: "paraula", origen: "paraules", img: p.img, so: p.so, color: color(posLletra(p.t.charAt(0)) + 1) });
+}
+// Selector: totes les paraules amb dibuix, per triar-ne una de concreta
+var selQui = "forma";
+function selectorParaula(qui) {
+  selQui = qui;
+  var l = [], i, html = "";
+  for (i = 0; i < BANC.length; i++) {
+    if (qui === "repassa" ? escrivible(BANC[i].t) : nivellDe(BANC[i].t) === nivell) l.push(BANC[i]);
+  }
+  l.sort(function (a, b) { return a.t < b.t ? -1 : 1; });
+  for (i = 0; i < l.length; i++) {
+    var x = 12 + (i % 9) * 111, y = 10 + Math.floor(i / 9) * 190, t = l[i].t;
+    html += '<div class="btn wcell" style="left:' + x + 'px; top:' + y + 'px;" onclick="triaDeSelector(\'' + l[i].k + '\')"><img src="' + rImg(l[i].img) + '"><div style="color:' + color(posLletra(t.charAt(0))) + '; font-size:' + (t.length > 7 ? 15 : (t.length > 5 ? 19 : 26)) + 'px;">' + t + '</div></div>';
+  }
+  $("rp-graella").innerHTML = '<div style="position:relative; height:' + (Math.ceil(l.length / 9) * 190 + 20) + 'px;">' + html + '</div>';
+  mostra("s-rparaules");
+  $("rp-graella").scrollTop = 0;
+}
+function tancaSelector() { if (selQui === "repassa") repassaAtzar(); else { mostra("s-paraules"); carregaParaula(); } }
+function triaDeSelector(k) {
+  var p = null, i;
+  for (i = 0; i < BANC.length; i++) if (BANC[i].k === k) p = BANC[i];
+  if (!p) return;
+  if (selQui === "repassa") repassaParaula(p);
+  else { mostra("s-paraules"); carregaParaula(p); }
+}
+function repassaNom() {
+  if (!jug[actiu]) { nouJugador(); return; }
+  obreEscriu({ text: jug[actiu].nom, mode: "nom", origen: "paraules", img: null, so: null, color: COLOR_J[0] });
+}
+
+// =====================================================================
+// ESCOLTA (abans SONS): sona una lletra i es tria entre les del grup
+// =====================================================================
+var objectiu = "", opcions = [];
+function obreSons() {
+  reiniciaPartida();
+  tornaAJugar = obreSons;
+  mostra("s-sons");
+  $("s-grup").innerHTML = "";
+  novaRonda();
+}
+function novaRonda() {
+  if ($("s-sons").style.display !== "block") return;
+  var i, anterior = objectiu;
+  do { objectiu = LLETRES[aleatori(LLETRES.length)][0]; } while (objectiu === anterior);
+  // les opcions surten de la mateixa família de sons (B-D-G, P-T-C, M-N...), que és el que costa distingir
+  var fam = familia(objectiu), triades = [objectiu];
+  fam = barreja(fam);
+  for (i = 0; i < fam.length && triades.length < 3; i++) if (fam[i] !== objectiu) triades.push(fam[i]);
+  var tot = barreja(LLETRES.map(function (x) { return x[0]; }));
+  for (i = 0; i < tot.length && triades.length < 3; i++) if (triades.indexOf(tot[i]) < 0) triades.push(tot[i]);
+  opcions = barreja(triades);
+  var n = opcions.length, w = Math.min(230, Math.floor(964 / n) - 30), x0 = Math.round((1024 - n * (w + 30) + 30) / 2), html = "";
+  for (i = 0; i < n; i++) {
+    html += '<div class="btn opt" id="o' + i + '" style="left:' + (x0 + i * (w + 30)) + 'px; width:' + w + 'px; font-size:' + Math.min(200, Math.round(w * 0.85)) +
+      'px; color:' + color(posLletra(opcions[i])) + ';" onclick="triaSo(' + i + ')">' + opcions[i] + '</div>';
+  }
+  $("opts").innerHTML = html;
+  iniciRonda(tocaSo);
+}
+function tocaSo() { so("lletra_" + objectiu); }
+function triaSo(i) {
+  if (bloqueig) return;
+  var o = $("o" + i);
+  if (opcions[i] === objectiu) {
+    o.className = "btn opt ok";
+    encert(function () { timerJoc = setTimeout(novaRonda, 500); });
+  } else {
+    o.className = "btn opt ko shake";
+    fallada(function () { so("torna"); });
+  }
+}
+
+// =====================================================================
+// SO INICIAL: dibuix + paraula; amb quina lletra comença? (tocant-la o escrivint-la)
+// =====================================================================
+var siActual = null, siOpcions = [], siRecents = [], siMode = "toca", siPregunta = false;
+// En entrar: "Amb quina lletra comença?" i després la paraula
+function diguesSoini() {
+  if (!siActual) return;
+  if (siPregunta) { siPregunta = false; seq(["pi_PREGUNTA", siActual[3]]); }
+  else so(siActual[3]);
+}
+function obreSoini() {
+  reiniciaPartida();
+  tornaAJugar = obreSoini;
+  siMode = dos ? "toca" : llegeix("siMode", "toca");
+  siPregunta = true;
+  if (siMode === "escriu") { seguentSoini(); return; }
+  mostra("s-soini");
+  pintaModeSoini();
+  novaRondaSoini();
+}
+function pintaModeSoini() {
+  $("si-toca").className = "btn mode" + (siMode === "toca" ? " on" : "");
+  $("si-escriu").className = "btn mode" + (siMode === "escriu" ? " on" : "");
+  $("si-escriu").style.display = dos ? "none" : "block";
+}
+function modeSoini(m) {
+  siMode = m; desa("siMode", m);
+  if (m === "escriu") { seguentSoini(); return; }
+  obreSoini();
+}
+// Tria una paraula que no hagi sortit fa poc
+function agafaSoini() {
+  var p, n = 0;
+  do { p = SOINI[aleatori(SOINI.length)]; n++; } while (siRecents.indexOf(p[0]) >= 0 && n < 50);
+  siRecents.push(p[0]); if (siRecents.length > 15) siRecents.shift();
+  return p;
+}
+function novaRondaSoini() {
+  if ($("s-soini").style.display !== "block") return;
+  siActual = agafaSoini();
+  var l = siActual[2], i, op = [l];
+  var fam = barreja(familia(l));
+  if (l === "LL") fam = ["L"].concat(barreja(["D", "R"]));
+  else if (l === "L" && aleatori(2)) fam = ["LL"].concat(fam);
+  for (i = 0; i < fam.length && op.length < 3; i++) if (op.indexOf(fam[i]) < 0) op.push(fam[i]);
+  var tot = barreja(totes());
+  for (i = 0; i < tot.length && op.length < 3; i++) if (op.indexOf(tot[i]) < 0) op.push(tot[i]);
+  siOpcions = barreja(op);
+  $("si-img").src = rImg("ti_" + siActual[0]);
+  $("si-paraula").style.display = "none";
+  var html = "", x0 = Math.round((1024 - 3 * 230 + 30) / 2);
+  for (i = 0; i < 3; i++)
+    html += '<div class="btn sicard" id="si' + i + '" style="left:' + (x0 + i * 230) + 'px;' + (siOpcions[i].length > 1 ? ' font-size:90px;' : '') + ' color:' + color(posLletra(siOpcions[i])) + ';" onclick="triaSoini(' + i + ')"' + '>' + siOpcions[i] + '</div>';
+  $("si-opts").innerHTML = html;
+  iniciRonda(tocaSoini);
+}
+function tocaSoini() { diguesSoini(); }
+function mostraParaulaSoini() {
+  var t = siActual[1], c = color(posLletra(siActual[2])), n = siActual[2].length;
+  $("si-paraula").innerHTML = '<span style="color:' + c + '">' + t.substring(0, n) + '</span>' + t.substring(n);
+  $("si-paraula").style.display = "block";
+}
+function triaSoini(i) {
+  if (bloqueig) return;
+  var o = $("si" + i);
+  if (siOpcions[i] === siActual[2]) {
+    o.className = "btn sicard ok";
+    mostraParaulaSoini();
+    // diu el so de la lletra i la paraula ("aaa... abella") abans de felicitar
+    encert(function () { timerJoc = setTimeout(novaRondaSoini, 500); }, (SONS_PURS[siActual[2]] ? ["so_" + siActual[2], siActual[3]] : [siActual[3]]));
+  } else {
+    o.className = "btn sicard ko shake";
+    fallada(function () { so(siActual[3]); });
+  }
+}
+// Mode ESCRIU: s'obre la pissarra sense guia; el nen escriu la primera lletra de la paraula
+function seguentSoini() {
+  siActual = agafaSoini();
+  obreEscriu({ text: siActual[2], mode: siActual[2].length > 1 ? "paraula" : "lletra", origen: "soini", img: "ti_" + siActual[0], so: siActual[3], color: color(posLletra(siActual[2])), guia: false });
+}
+
+// ---- Menú PARAULES ----
+function obreMenuParaules() {
+  mostra("s-mparaules");
+  $("a-rparaula").className = "btn activitat" + (dos ? " off" : "");
+}
+
+// =====================================================================
+// PARAULES
+// =====================================================================
+var nivell = 1, pIdx = 0, pParaula = "", pPos = 0;
+function clauNivell() { return "paraula_n" + nivell; }
+function obreParaules() {
+  reiniciaPartida();
+  tornaAJugar = obreParaules;
+  nivell = parseInt(llegeix("nivell", "1"), 10) || 1;
+  mostra("s-paraules");
+  triaNivell(nivell);
+}
+function triaNivell(n) {
+  nivell = n;
+  for (var i = 1; i <= 3; i++) { $("nv" + i).className = "btn mode nivell" + (i === n ? " on" : ""); }
+  desa("nivell", String(n));
+  carregaParaula();
+}
+var pActual = null;
+function carregaParaula(tria) {
+  if (!tria) {
+    var llista = [], i0;
+    for (i0 = 0; i0 < BANC.length; i0++) if (nivellDe(BANC[i0].t) === nivell) llista.push(BANC[i0]);
+    tria = atzar(llista);
+  }
+  pActual = tria;
+  pParaula = tria.t;
+  pPos = 0;
+  $("p-img").src = rImg(tria.img);
+  $("p-next").style.display = "none";
+  var n = pParaula.length, html = "", i;
+  var ample = Math.min(125, Math.floor(660 / n)), w = ample - 15, hh = Math.round(w * 1.36);
+  var x0 = 340 + Math.round((660 - n * ample) / 2), y0 = 240 - Math.round(hh / 2);
+  for (i = 0; i < n; i++) {
+    html += '<div class="slot' + (i === 0 ? ' next' : '') + '" id="sl' + i + '" style="left:' + (x0 + i * ample) +
+      'px; top:' + y0 + 'px; width:' + w + 'px; height:' + hh + 'px; line-height:' + hh + 'px; font-size:' + w + 'px;">' +
+      (guiaP || pParaula.charAt(i) === "·" ? pParaula.charAt(i) : '') + '</div>';
+  }
+  $("slots").innerHTML = html;
+  saltaPunts();
+  pintaGuiaP();
+  var fitxes = [], bs = "";
+  for (i = 0; i < n; i++) { var ch = pParaula.charAt(i); if (ch !== "·") { fitxes.push(base(ch)); bs += base(ch); } }
+  var extra = n <= 3 ? 2 : 1, tot = [];
+  for (i = 0; i < LLETRES.length; i++) tot.push(LLETRES[i][0]);
+  tot = barreja(tot);
+  for (i = 0; i < tot.length && extra > 0; i++) {
+    if (bs.indexOf(tot[i]) < 0) { fitxes.push(tot[i]); extra--; }
+  }
+  fitxes = barreja(fitxes);
+  var amp2 = Math.min(130, Math.floor(1000 / fitxes.length)), w2 = amp2 - 20, h2 = Math.min(130, Math.round(w2 * 1.3));
+  var x1 = Math.round((1024 - fitxes.length * amp2) / 2);
+  html = "";
+  for (i = 0; i < fitxes.length; i++) {
+    html += '<div class="btn tile" id="ti' + i + '" style="left:' + (x1 + i * amp2) + 'px; width:' + w2 + 'px; height:' + h2 +
+      'px; line-height:' + h2 + 'px; font-size:' + Math.round(w2 * 0.85) + 'px; color:' + color(posLletra(fitxes[i])) +
+      ';" onclick="triaFitxa(' + i + ',\'' + fitxes[i] + '\')">' + fitxes[i] + '</div>';
+  }
+  $("tiles").innerHTML = html;
+  iniciRonda(tocaParaula);
+}
+// Guia (lletres grises a les caselles): es pot amagar, com a la fitxa "Escriu la paraula"
+var guiaP = llegeix("guiaP", "1") === "1";
+function pintaGuiaP() { var b = $("p-guia"); b.innerHTML = guiaP ? "GUIA ✓" : "GUIA ✗"; b.className = "btn mode" + (guiaP ? " on" : ""); }
+function canviaGuiaP() {
+  guiaP = !guiaP; desa("guiaP", guiaP ? "1" : "0"); pintaGuiaP();
+  for (var i = 0; i < pParaula.length; i++) { var s = $("sl" + i); if (s && s.className.indexOf("fill") < 0) s.innerHTML = guiaP ? pParaula.charAt(i) : ""; }
+}
+function tocaParaula() { if (pActual) so(pActual.so); }
+// el punt volat (GORIL·LA) ja ve posat: se salta
+function saltaPunts() {
+  while (pParaula.charAt(pPos) === "·") { $("sl" + pPos).className = "slot fill"; pPos++; }
+  if (pPos < pParaula.length) $("sl" + pPos).className = "slot next";
+}
+function triaFitxa(i, l) {
+  if (bloqueig) return;
+  var t = $("ti" + i);
+  if (l === base(pParaula.charAt(pPos))) {
+    t.style.display = "none";
+    $("sl" + pPos).className = "slot fill";
+    $("sl" + pPos).innerHTML = pParaula.charAt(pPos);
+    pPos++;
+    saltaPunts();
+    if (pPos >= pParaula.length) {
+      encert(function () { timerJoc = setTimeout(function () { carregaParaula(); }, 700); }, [pActual.so]);
+    }
+  } else {
+    fallada();
+    t.className = "btn tile";
+    setTimeout(function () { t.className = "btn tile shake"; }, 10);
+  }
+}
+
+// =====================================================================
+// NÚMEROS
+// =====================================================================
+var jocN = "compta", nivellN = 5, nObj = 0, nA = 0, nB = 0, nOpc = [], nAnterior = -1;
+function obreNumeros() { mostra("s-numeros"); }
+var PREG_N = { compta: "QUANTS N'HI HA?", escolta: "QUIN NÚMERO ÉS?", sumes: "QUANT FAN?", falta: "QUIN FALTA?" };
+var nImg = "POMA", nSerie = [], nForat = 0, modeN = "toca";
+function obreJocN(j) {
+  jocN = j;
+  reiniciaPartida();
+  tornaAJugar = function () { obreJocN(j); };
+  nivellN = parseInt(llegeix("nivellN", "5"), 10) || 5;
+  if (nivellN !== 5 && nivellN !== 10 && nivellN !== 20) nivellN = 5;
+  modeN = dos ? "toca" : llegeix("modeN", "toca");
+  if (modeN === "escriu") { escriuN(); return; }
+  mostra("s-num");
+  triaNivellN(nivellN);
+}
+function modeNum(m) {
+  modeN = m; desa("modeN", m);
+  if (m === "escriu") { escriuN(); return; }
+  mostra("s-num");
+  triaNivellN(nivellN);
+}
+function triaNivellN(n) {
+  nivellN = n;
+  desa("nivellN", String(n));
+  $("nl5").className = "btn mode" + (n === 5 ? " on" : "");
+  $("nl10").className = "btn mode" + (n === 10 ? " on" : "");
+  $("nl20").className = "btn mode" + (n === 20 ? " on" : "");
+  $("nm-toca").className = "btn mode on";
+  $("nm-escriu").className = "btn mode";
+  $("nm-escriu").style.display = dos ? "none" : "block";
+  novaRondaN();
+}
+function opcionsProperes(obj, min, max) {
+  var c = [], d;
+  for (d = 1; d <= 3; d++) {
+    if (obj - d >= min) c.push(obj - d);
+    if (obj + d <= max) c.push(obj + d);
+  }
+  c = barreja(c.slice(0, 4));
+  return barreja([obj, c[0], c[1]]);
+}
+function dibuixaObjectes(n, img, cx0, cy0, mida, perFila) {
+  var html = "", i, files = Math.ceil(n / perFila), pas = mida + 12;
+  for (i = 0; i < n; i++) {
+    var f = Math.floor(i / perFila), c = i % perFila, enFila = Math.min(perFila, n - f * perFila);
+    var x = cx0 - (enFila * pas) / 2 + c * pas, y = cy0 - (files * pas) / 2 + f * pas;
+    html += '<img src="' + rImg(img) + '" style="left:' + Math.round(x) + 'px; top:' + Math.round(y) + 'px; width:' + mida + 'px; height:' + mida + 'px;">';
+  }
+  return html;
+}
+// Prepara una pregunta nova (la mateixa per tocar o per escriure)
+function generaN() {
+  nImg = OBJECTES[aleatori(OBJECTES.length)];
+  var n = 0;
+  do {
+    if (jocN === "compta") nObj = 1 + aleatori(nivellN);
+    else if (jocN === "escolta") nObj = aleatori(nivellN + 1);
+    else if (jocN === "sumes") { nA = 1 + aleatori(nivellN - 1); nB = 1 + aleatori(nivellN - nA); nObj = nA + nB; }
+    else {
+      var s = aleatori(nivellN - 2); nSerie = [s, s + 1, s + 2, s + 3]; nForat = aleatori(4); nObj = nSerie[nForat];
+    }
+    n++;
+  } while (nObj === nAnterior && n < 20);
+  nAnterior = nObj;
+}
+function htmlSerie(x0, pas, mostra) {
+  var html = "", i;
+  for (i = 0; i < 4; i++) {
+    var forat = i === nForat && !mostra;
+    html += '<div class="ncasa' + (forat ? ' forat' : '') + '" id="ns' + i + '" style="left:' + (x0 + i * pas) + 'px; color:' + (forat ? '#AB47BC' : color(nSerie[i] + 2)) + ';">' + (forat ? "?" : nSerie[i]) + '</div>';
+  }
+  return html;
+}
+function novaRondaN() {
+  if ($("s-num").style.display !== "block") return;
+  var i;
+  generaN();
+  $("n-text").innerHTML = "";
+  $("n-zona").innerHTML = "";
+  $("n-alt").style.display = "none";
+  $("n-zona").onclick = (jocN === "compta" || jocN === "falta") ? tocaN : null;
+  if (jocN === "compta") {
+    $("n-zona").innerHTML = nObj > 10 ? dibuixaObjectes(nObj, nImg, 512, 238, 52, 7) : dibuixaObjectes(nObj, nImg, 512, 235, 78, 5);
+    nOpc = opcionsProperes(nObj, 1, nivellN);
+  } else if (jocN === "escolta") {
+    $("n-alt").style.display = "block";
+    nOpc = opcionsProperes(nObj, 0, nivellN);
+  } else if (jocN === "sumes") {
+    var mida = nivellN === 5 ? 82 : (nivellN === 10 ? 60 : 40);
+    var perFila = nivellN === 5 ? 3 : (nivellN === 10 ? 5 : 6);
+    $("n-zona").innerHTML = dibuixaObjectes(nA, nImg, 260, 205, mida, perFila) + dibuixaObjectes(nB, nImg, 764, 205, mida, perFila) +
+      '<img src="' + rImg("ic_mes") + '" style="left:472px; top:165px; width:80px; height:80px; background:#EC407A; border-radius:40px;">';
+    $("n-text").innerHTML = nA + " + " + nB + " = ?";
+    nOpc = opcionsProperes(nObj, 2, nivellN);
+  } else {
+    $("n-zona").innerHTML = htmlSerie(172, 180, false);
+    nOpc = opcionsProperes(nObj, 0, nivellN);
+  }
+  for (i = 0; i < 3; i++) {
+    var c = $("nc" + i);
+    c.innerHTML = nOpc[i];
+    c.className = "btn ncard";
+    c.style.color = color(nOpc[i] + 2);
+  }
+  iniciRonda(tocaN);
+}
+function tocaN() {
+  if (jocN === "compta") so("quants");
+  else if (jocN === "falta") so("falta");
+  else if (jocN === "escolta") so("num_" + nObj);
+  else if (jocN === "sumes") seq(["num_" + nA, "mes", "num_" + nB, "fan"]);   // "3 més 4 fan..." sense el resultat
+}
+// El que es diu en encertar
+function abansN() {
+  if (jocN === "sumes") return ["num_" + nA, "mes", "num_" + nB, "fan", "num_" + nObj];
+  if (jocN === "falta") return ["num_" + nSerie[0], "num_" + nSerie[1], "num_" + nSerie[2], "num_" + nSerie[3]];
+  return ["num_" + nObj];
+}
+function mostraSolucioN() {
+  if (jocN === "sumes") { var t = nA + " + " + nB + " = " + nObj; if ($("n-text")) $("n-text").innerHTML = t; if ($("en-text")) $("en-text").innerHTML = t; }
+  if (jocN === "falta") {
+    var f = $("ns" + nForat) || $("ens" + nForat);
+    if ($("s-num").style.display === "block") $("n-zona").innerHTML = htmlSerie(172, 180, true);
+    else if ($("e-num")) $("e-num").innerHTML = panellNum(true);
+  }
+}
+function triaN(i) {
+  if (bloqueig) return;
+  var c = $("nc" + i);
+  if (nOpc[i] === nObj) {
+    c.className = "btn ncard ok";
+    var abans = jocN === "escolta" ? [] : abansN();
+    mostraSolucioN();
+    encert(function () { timerJoc = setTimeout(novaRondaN, 500); }, abans);
+  } else {
+    c.className = "btn ncard ko shake";
+    fallada(jocN === "escolta" ? function () { so("num_" + nObj); } : null);
+  }
+}
+// ---- Números escrits amb el dit ----
+function panellNum(solucio) {
+  if (jocN === "compta") return nObj > 10 ? dibuixaObjectes(nObj, nImg, 170, 190, 44, 5) : dibuixaObjectes(nObj, nImg, 170, 190, 60, 4);
+  if (jocN === "sumes") return '<div id="en-text" style="position:absolute; left:0; top:90px; width:340px; text-align:center; font-size:' + (nivellN === 20 ? 62 : 74) + 'px; font-weight:bold; color:#EC407A;">' + nA + " + " + nB + " =" + (solucio ? " " + nObj : "") + '</div>';
+  if (jocN === "falta") {
+    var html = "", i;
+    for (i = 0; i < 4; i++) {
+      var forat = i === nForat && !solucio;
+      html += '<div style="position:absolute; left:' + (i * 85) + 'px; top:110px; width:78px; height:90px; border-radius:16px; background:#FFF; border:4px ' + (forat ? 'dashed #AB47BC' : 'solid #DDD') + '; font-size:' + (nSerie[i] > 9 ? 44 : 58) + 'px; line-height:90px; text-align:center; font-weight:bold; color:' + (forat ? '#AB47BC' : color(nSerie[i] + 2)) + ';">' + (forat ? "?" : nSerie[i]) + '</div>';
+    }
+    return html;
+  }
+  return "";
+}
+function escriuN() {
+  generaN();
+  var t = String(nObj);
+  obreEscriu({ text: t, mode: t.length > 1 ? "paraula" : "lletra", origen: "num", guia: false, color: color(nObj + 2) });
+}
+
+// =====================================================================
+// ARRENCADA
+// =====================================================================
+// Versió sense internet: registra el "service worker" que guarda el joc a la tauleta
+if (window.ASSETS && navigator.serviceWorker && (location.protocol === "https:" || location.hostname === "localhost")) {
+  try {
+    // quan arriba una versió nova del "service worker", recarrega el joc (només si som a l'inici)
+    var teniaControl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (teniaControl && $("s-inici").style.display === "block") location.reload();
+    });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) { try { r.update(); } catch (e) {} return navigator.serviceWorker.ready; }).then(function () {
+      var o = $("offline"); o.innerHTML = "✓ GUARDAT: FUNCIONA SENSE INTERNET"; o.style.display = "block";
+    })["catch"](function () {});
+  } catch (e) {}
+}
+// Chrome/Firefox/Edge a iPhone/iPad: el so pot fallar en canviar d'app. Avisem que facin servir Safari.
+try { if (/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)) $("avis-safari").style.display = "block"; } catch (e) {}
+carregaJugadors();
+ajusta();
+if (jug.length) tornaInici(); else nouJugador();
+precarrega();
+window.PAS = 'app ok';
+</script>
+</body>
+</html>
